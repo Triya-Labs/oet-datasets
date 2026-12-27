@@ -1,0 +1,20 @@
+{
+  "dataset": "section.is-hollow",
+  "retrieved": "2026-12-27",
+  "note": "The catalogue is not redistributed. Download it to <sources-dir>/<file>; extract.py refuses a file whose sha256 differs.",
+  "sources": [
+    {
+      "id": "aplapollo",
+      "precedence": 1,
+      "title": "APL Apollo, 'Structural Product Profile' (December 2020): square and rectangular hollow sections to IS 4923:2017, circular hollow sections to IS 1161:2014 (mass, area and properties by size)",
+      "license": "Public catalogue; factual masses extracted with attribution",
+      "files": [
+        {
+          "file": "apl-apollo-structural.pdf",
+          "url": "https://aplapollo.com/wp-content/uploads/2020/11/Structural_Product-Profile_Dec_2020.pdf",
+          "sha256": "4658caf8d822c3e4d4b94f3a1553a1df1a7c25d2ce7df71d7e228a3519060fc1"
+        }
+      ]
+    }
+  ]
+}

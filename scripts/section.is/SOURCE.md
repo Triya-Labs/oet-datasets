@@ -1,6 +1,6 @@
 # section.is — provenance
 
-`datasets/section.is.json` 1.0.0 carries Indian Standard section masses (ISJB, ISLB, ISMB, ISWB, ISHB, ISSC,
+`datasets/section.is.json` 1.1.0 carries Indian Standard section masses (ISJB, ISLB, ISMB, ISWB, ISHB, ISSC,
 ISJC, ISLC, ISMC, ISMCP, ISA equal / unequal) as printed in **IS 808:1989** (third revision), the edition
 the maintainer chose on 2026-12-01. The only public copy is a scan published by Public.Resource.Org, and no
 second public 1989 table exists, so the second (and third) source is another *reading* of the same scan:
@@ -11,9 +11,13 @@ second public 1989 table exists, so the second (and third) source is another *re
 | `is808ocr` | PaddleOCR PP-OCRv3 models (rapidocr_onnxruntime 1.2.3), `ocr.py ppocr-v3` | `input/is808-ocr.txt` |
 | `is808ocr6` | PaddleOCR PP-OCRv6 small models (rapidocr 3.10.0), `ocr.py ppocr-v6` | `input/is808-ocr6.txt` |
 
-SP 6(1):1964 (`sp6`, the ISI handbook with the previous edition's tables) is read too, but only for
-comparison: it never counts towards a kept value. REVIEW.md lists where it differs (IS 808:1989 changed
-many ISMB and ISMC masses).
+Since 1.1.0 two steel suppliers' web tables of the same sections are read as well, which are sources of their own:
+`sandeep` (channels, headed IS:808-1989) and `mehta` (beams, channels and angles as SAIL's plants roll them). They
+brought in ISMB 250, 350, 500 and 600, ISMC 100 and 250 and ISA 65X65X6, which only one reading of the scan had.
+
+SP 6(1):1964 (`sp6`, the ISI handbook with the previous edition's tables) is read too, but it never gives a value.
+Since 1.1.0 it confirms one: a size only one reading or supplier has is kept when `sp6` prints the same mass for it.
+REVIEW.md lists where it differs (IS 808:1989 changed many ISMB and ISMC masses).
 
 ## Pipeline
 
@@ -51,13 +55,16 @@ leading dimensions), not the sectional properties.
   designation and the t column, and every reading of it that fits the area geometry, t (A + B - t) within
   6 %, must agree. Legs carry to the following rows of the same designation only.
 
+- Suppliers' tables: a channel whose flange width is not a whole 5 mm (66, 76, 82) is the same size rolled heavier, so it
+  is labelled by its mass like the starred rows. An angle's mass must fit its legs and thickness.
+
 ## Consensus rules (scripts/lib/sections.py)
 
 - Every printed mass is an interval: the value plus or minus half its last printed digit (79,5 kg/m is
   79.45 to 79.55; 31 lb/ft is 30.5 to 31.5 lb/ft). lb/ft converts exactly (x 0.45359237 / 0.3048).
   Two sources agree when their intervals overlap, so 5,6 (one decimal) agrees with 5.59 but 5.59 and
   5.60 do not.
-- A designation is kept when at least two sources (here: readings of IS 808:1989) agree and agreeing
+- A designation is kept when at least two sources (here: readings of IS 808:1989 and the suppliers) agree and agreeing
   sources outnumber dissenting ones. A source that prints two different masses for one designation is
   ignored for it. Sources marked `compareOnly` (here `sp6`) are not counted.
 - The kept text is that of the highest-precedence agreeing source; `srcValue` keeps it with its unit and
@@ -74,7 +81,9 @@ leading dimensions), not the sectional properties.
 | is808 | 1 | IS 808:1989 'Dimensions for hot rolled steel beam, column, channel and angle sections' (third revision), Bureau of Indian Standards; scan, its own OCR text layer | `is.808.1989.pdf` from https://law.resource.org/pub/in/bis/S03/is.808.1989.pdf | `8fb21c5ad57d119e3854edda9f659c9237f9b9538cd6cbb93054794709bf7405` |
 | is808ocr | 2 | the same scan re-read with PP-OCRv3 (`ocr.py ppocr-v3`) | `input/is808-ocr.txt` | see `sources.json` |
 | is808ocr6 | 3 | the same scan re-read with PP-OCRv6 small (`ocr.py ppocr-v6`) | `input/is808-ocr6.txt` | see `sources.json` |
-| sp6 | 4, comparison only | SP 6(1):1964 'ISI Handbook for Structural Engineers: Structural Steel Sections', Indian Standards Institution, Tables I-IV; scan with OCR text layer | `is.sp.6.1.1964.pdf` from https://law.resource.org/pub/in/bis/S03/is.sp.6.1.1964.pdf | `a11e3814fb2bdfab4114401fa82765b822db44288dd604765fcf36003962dd83` |
+| sandeep | 4 | Sandeep Steels, 'M S Channel' (retrieved 2026-12-27) | `sandeepsteels-long.html` from https://www.sandeepsteels.com/long.htm | see `sources.json` |
+| mehta | 5 | Mehta Steels, 'Beams' (retrieved 2026-12-27) | `mehtasteels-beams.html` from http://www.mehtasteels.com/beams.html | see `sources.json` |
+| sp6 | 6, comparison only | SP 6(1):1964 'ISI Handbook for Structural Engineers: Structural Steel Sections', Indian Standards Institution, Tables I-IV; scan with OCR text layer | `is.sp.6.1.1964.pdf` from https://law.resource.org/pub/in/bis/S03/is.sp.6.1.1964.pdf | `a11e3814fb2bdfab4114401fa82765b822db44288dd604765fcf36003962dd83` |
 
-Both PDFs are Indian Standards made public by Public.Resource.Org ("Disclosure to Promote the Right To
+The PDFs are Indian Standards made public by Public.Resource.Org ("Disclosure to Promote the Right To
 Information"); they are not redistributed here. Only factual masses are extracted, with this attribution.

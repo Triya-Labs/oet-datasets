@@ -56,10 +56,29 @@ def compare_ids(sources: dict) -> list[str]:
     return [s["id"] for s in sources["sources"] if s.get("compareOnly")]
 
 
+def confirm_single(obs: list[dict], acc: list[dict], rev: list[dict], cmp_ids: set[str]):
+    """CONFIG 'compareConfirms': a designation only one counted source prints is kept when a comparison source
+    prints the same mass for it. The value and its text stay the counted source's."""
+    out, left = list(acc), []
+    for r in rev:
+        mine = [o for o in obs if o["designation"] == r["designation"] and o["source"] not in cmp_ids]
+        theirs = [o for o in obs if o["designation"] == r["designation"] and o["source"] in cmp_ids]
+        if r["reason"] == "single source" and theirs and all(agrees(m, t) for m in mine for t in theirs):
+            o, t = mine[0], theirs[0]
+            out.append({"designation": r["designation"], "series": r["series"], "source": o["source"],
+                        "massText": o["massText"], "unit": o["unit"], "agree": [o["source"], t["source"]],
+                        "agreeObs": [o, t], "dissent": {}, "selfConflict": {}, "obs": o})
+        else:
+            left.append(r)
+    return out, left
+
+
 def build(obs: list[dict], sources: dict, cfg: dict):
     prec = {s["id"]: s["precedence"] for s in sources["sources"]}
     cmp_ids = set(compare_ids(sources))
     acc, rev = consensus([o for o in obs if o["source"] not in cmp_ids], prec)
+    if cfg.get("compareConfirms"):
+        acc, rev = confirm_single(obs, acc, rev, cmp_ids)
     for r in rev:  # show what a comparison source prints for a left-out designation (information only)
         for o in obs:
             if o["source"] in cmp_ids and o["designation"] == r["designation"]:

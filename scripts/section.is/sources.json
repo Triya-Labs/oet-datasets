@@ -37,10 +37,38 @@
       "inputSha256": "771561b8397ad86c730c24588d9129b0412e30fcef0ccdc8c44f05fc4604a9b7"
     },
     {
+      "id": "sandeep",
+      "title": "Sandeep Steels (steel supplier), 'M S Channel': channel sizes and masses, table headed IS:808-1989",
+      "license": "Public web page; factual masses extracted with attribution",
+      "precedence": 4,
+      "retrieved": "2026-12-27",
+      "files": [
+        {
+          "file": "sandeepsteels-long.html",
+          "url": "https://www.sandeepsteels.com/long.htm",
+          "sha256": "dce622a64f5720ee05a3328c15e52ed41de394cac89f99734800c6134a0f25a3"
+        }
+      ]
+    },
+    {
+      "id": "mehta",
+      "title": "Mehta Steels (steel supplier), 'Beams': Indian beams, channels and angles as rolled by SAIL's plants",
+      "license": "Public web page; factual masses extracted with attribution",
+      "precedence": 5,
+      "retrieved": "2026-12-27",
+      "files": [
+        {
+          "file": "mehtasteels-beams.html",
+          "url": "http://www.mehtasteels.com/beams.html",
+          "sha256": "9457f3be80d38c7cf4311b5c96737b70d56abcfdfaaaf1a97a437004fa1fde7e"
+        }
+      ]
+    },
+    {
       "id": "sp6",
       "title": "SP 6(1):1964 'ISI Handbook for Structural Engineers: Structural Steel Sections', Indian Standards Institution, Tables I-IV; scan with OCR text layer",
       "license": "Indian Standard made public by Public.Resource.Org; dimensional facts extracted with attribution",
-      "precedence": 4,
+      "precedence": 6,
       "files": [
         {
           "file": "is.sp.6.1.1964.pdf",

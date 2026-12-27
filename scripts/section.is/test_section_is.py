@@ -137,8 +137,40 @@ class CommittedReadings(unittest.TestCase):
         meta = json.loads((HERE / "sources.json").read_text(encoding="utf-8"))
         self.assertEqual([s["id"] for s in meta["sources"] if s.get("compareOnly")], ["sp6"])
         d = json.loads((HERE.parents[1] / "datasets" / "section.is.json").read_text(encoding="utf-8"))
-        for r in d["rows"]:
-            self.assertNotIn("sp6", r[d["columns"].index("srcValue")])
+        for r in d["rows"]:  # it may confirm one lone reading, but never gives the value or joins a pair
+            src = r[d["columns"].index("srcValue")]
+            self.assertNotIn("[sp6]", src)
+            if "sp6" in src:
+                self.assertRegex(src, r"agree: is808(ocr6?)?\+sp6$")
+
+    def test_sizes_missing_from_1_0_0(self):
+        d = json.loads((HERE.parents[1] / "datasets" / "section.is.json").read_text(encoding="utf-8"))
+        have = {r[0] for r in d["rows"]}
+        for size in ("ISMB 250", "ISMB 350", "ISMB 500", "ISMB 600", "ISMC 100", "ISMC 250", "ISA 65X65X6"):
+            self.assertIn(size, have)
+        for misread in ("ISMB 230", "ISMB 430"):  # 250 and 450 with one digit misread, by one reading only
+            self.assertNotIn(misread, have)
+
+
+class SupplierTables(unittest.TestCase):
+    """Made-up masses in the suppliers' layouts."""
+
+    def got(self, table):
+        return [(o["designation"], o["massText"]) for o in extract.suppliers("mehta", [table])]
+
+    def test_channels(self):
+        # flange 82 is not a whole 5 mm: the size rolled heavier, labelled by its mass
+        t = [["Channels", "Some Plant", ""], ["", "250 x 80 x 7", "30.0"], ["", "250 x 82 x 9", "34.50"],
+             ["Beams", "Some Plant", ""], ["", "250 x 125 x 7", "37.0"]]
+        self.assertEqual(self.got(t), [("ISMC 250", "30.0"), ("ISMC 250 @ 34.5", "34.50")])
+
+    def test_angles_with_thicknesses_in_step(self):
+        # 100 x 100: t(200 - t) = 1164 mm2 at 6 (9.1 kg/m), 1900 at 10 (14.9); '22' does not fit 12 (17.7)
+        t = [["Angles", "Some Plant", ""], ["", "100 x 100 x 6/10/12*", "9.1/14.9/22"], ["", "100 x 100 x 6/8", "9.1"]]
+        self.assertEqual(self.got(t), [("ISA 100X100X6", "9.1"), ("ISA 100X100X10", "14.9")])
+
+    def test_beams(self):
+        self.assertEqual(self.got([["4", "ISMB 250", "250 X 125", "37"]]), [("ISMB 250", "37")])
 
 
 class Dataset(unittest.TestCase):
