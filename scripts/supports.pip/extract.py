@@ -21,7 +21,7 @@ from strokes import Reader  # noqa: E402
 
 SHA256 = "d37dfa4a3c6cf7b2cde6b5385199a3739d961b529b52615d125dfc10d68163a8"
 
-# table: (PDF page, column names, y range of the data rows)
+# table: (PDF page, column names, y range of the data rows); a column named _x is not read
 TABLES = {
     "small": (11, "od A B C D E F G H", (383, 453)),
     "concrete": (12, "od A B C D E F G H J K L M ribs", (317, 557)),
@@ -30,7 +30,7 @@ TABLES = {
     "chair-B": (15, "bolt A B C D E F H T1 T2", (441, 589)),
     "chair-C": (16, "bolt A B C D E F H T1 T2", (441, 589)),
     "chair-D": (17, "bolt A B C D E H T1 T2", (441, 589)),
-    "beam-leg": (18, "od section legs plate bolt", (656, 717)),
+    "beam-leg": (18, "od section legs _plate bolt", (656, 717)),
     "angle-leg": (19, "od section legs plate bolt X", (541, 717)),
     "angle-leg-pad": (20, "od section legs plate bolt X", (544, 719)),
 }
@@ -93,6 +93,8 @@ def table(page, names, yrange):
     for top, bottom in zip(edges, edges[1:]):
         mid, row = (top + bottom) / 2, {}
         for name, x0, x1 in zip(names, xs, xs[1:]):
+            if name.startswith("_"):
+                continue
             ys = bounds((x0 + x1) / 2)
             row[name] = r.text((x0 + 0.2, max(y for y in ys if y < mid) + 0.2, x1 - 0.2, min(y for y in ys if y > mid) - 0.2))
         rows.append(row)
