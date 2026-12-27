@@ -1,7 +1,7 @@
 {
   "name": "pipe.b36.verification",
   "dataset": "pipe.b36",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "note": "Second-source values for every pipe.b36 row: the agreeing source other than the one whose text was kept. massKgPerM is that source's published plain-end mass where it prints one (tubingchina lb/ft converted exactly; engineeringtoolbox kg/m).",
   "retrieved": "2026-12-01",
   "columns": [
@@ -424,6 +424,16 @@
     ["48", "STD", 1219.2, 9.525, 284.25, "wermac"],
     ["48", "40S", 1219.2, 9.525, 283.852, "tubingchina"],
     ["48", "XS", 1219.2, 12.7, 377.81, "wermac"],
-    ["48", "80S", 1219.2, 12.7, 283.852, "tubingchina"]
+    ["48", "80S", 1219.2, 12.7, 283.852, "tubingchina"],
+    ["52", "STD", 1320.8, 9.525, 308.23, "wermac"],
+    ["52", "XS", 1320.8, 12.7, 409.76, "wermac"],
+    ["56", "STD", 1422.4, 9.525, 331.96, "wermac"],
+    ["56", "XS", 1422.4, 12.7, 441.39, "wermac"],
+    ["60", "STD", 1524.0, 9.525, 355.94, "wermac"],
+    ["60", "XS", 1524.0, 12.7, 473.34, "wermac"],
+    ["64", "STD", 1625.6, 9.525, 379.91, "wermac"],
+    ["64", "XS", 1625.6, 12.7, 505.29, "wermac"],
+    ["68", "XS", 1727.2, 12.7, 536.92, "wermac"],
+    ["72", "XS", 1828.8, 12.7, 568.87, "wermac"]
   ]
 }
