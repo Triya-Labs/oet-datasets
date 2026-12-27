@@ -1,0 +1,53 @@
+{
+  "name": "support.saddle.verification",
+  "dataset": "support.saddle",
+  "version": "1.0.0",
+  "note": "Two saddles from vessel design software reports. 'difference' is the recomputed weight (this dataset's shape, the report's dimensions) against the report's own weight. Where the diameter is in range, the table row for it with the report's wear plate thickness is given too.",
+  "retrieved": "2026-12-27",
+  "reports": [
+    {
+      "file": "saddle.pdf",
+      "url": "http://files.engineering.com/files/abf84674-0e4e-453f-9033-e8121505d439/saddle.pdf",
+      "sha256": "fc10ebe1e6673fab4b432e44914acc87c84f9bc7e1b9ca429dd1dbe490371311",
+      "radius": 788.0,
+      "height": 1000.0,
+      "web": 12.0,
+      "L": 1348.0,
+      "B": 254.0,
+      "base": 20.0,
+      "ribs": 4.0,
+      "pitch": 436.87,
+      "rib": 12.0,
+      "b": 254.0,
+      "wear": 12.0,
+      "wearW": 254.0,
+      "arc": 132.0,
+      "pairKg": 345.64,
+      "recomputedPairKg": 331.3,
+      "difference": -0.0414,
+      "tableRow": "1600|160",
+      "tablePairKgSameWearThickness": 341.4
+    },
+    {
+      "file": "codeware.pdf",
+      "url": "https://www.codeware.com/prospects/bgr-tech/COMPRESS-PV-Report.pdf",
+      "sha256": "45d852be4eab752c77fb812e405a8956e96755ff92a49a6389157de606f1ed3c",
+      "radius": 2168.53,
+      "height": 2971.8,
+      "web": 15.88,
+      "L": 3810.0,
+      "B": 406.4,
+      "base": 38.1,
+      "ribs": 7.0,
+      "pitch": 628.65,
+      "rib": 12.7,
+      "b": 304.8,
+      "wear": 9.52,
+      "wearW": 711.2,
+      "arc": 132.0,
+      "pairKg": 3039.98,
+      "recomputedPairKg": 2953.5,
+      "difference": -0.0284
+    }
+  ]
+}
