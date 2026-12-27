@@ -157,21 +157,46 @@ class SupportSizes(unittest.TestCase):
             with self.subTest(report=r["file"]):
                 kg = weigh("saddle-set.json", D=2 * r["radius"], w_s=r["B"], t_p=r["web"], t_base=r["base"],
                            n_ribs=r["ribs"], h_gap=r["height"] - r["radius"] - r["base"], w_wear=r["wearW"],
-                           t_wear=r["wear"])
+                           t_wear=r["wear"], w_rib=r["B"], t_rib=r["web"])
                 self.assertLess(abs(kg / r["pairKg"] - 1), 0.15, f"{kg:.0f} against {r['pairKg']} kg")
-        # with no size typed: the 1576 mm example, 12 mm shell
-        self.assertLess(abs(weigh("saddle-set.json", D=1576, t_shell=12) / 345.64 - 1), 0.10)
+
+    def test_every_standard_saddle_against_its_own_drawing(self):
+        """The part's shape (chord × mean height) against choose.saddle_kg, which follows the drawing plate by plate."""
+        for r in sizes.pip_saddle_rows():
+            with self.subTest(saddle=r["key"]):
+                bare, whole = sizes.choose.saddle_kg(r, r["odMm"])
+                kg = weigh("saddle-set.json", D=r["odMm"], n_saddles=1)
+                self.assertLess(abs(kg / whole - 1), 0.05, f"{kg:.1f} against {whole:.1f} kg")
+                kg = weigh("saddle-set.json", skip=("wear",), D=r["odMm"], n_saddles=1)
+                self.assertLess(abs(kg - bare), max(0.5, 0.05 * bare), f"{kg:.1f} against {bare:.1f} kg")
+
+    def test_the_standard_details_are_the_defaults_in_their_range(self):
+        # a 3200 ID x 12 drum: 126 in OD is 3200.4, so the 132 in row: 5/8 in web and base, 5 inner ribs of 1/2 in
+        part = {t["name"]: t["rows"] for t in load(ROOT / "parts/saddle-set.json")["tables"]}
+        at = lambda rows, od: [r["values"] for r in rows if r["key"] <= od][-1]  # noqa: E731
+        v = at(part["saddle_sizes"], 3224)
+        self.assertEqual((v["t_p"], v["t_base"], v["n_ribs"], v["t_rib"]), (15.875, 15.875, 7, 12.7))
+        for r in sizes.pip_saddle_rows():
+            self.assertEqual(at(part["saddle_sizes"], r["odMm"]), sizes.pip_saddle_values(r))
+        legs = load(ROOT / "parts/leg-set.json")["tables"][0]["rows"]
+        for r in sizes.rows("support.leg-pip"):
+            self.assertEqual(at(legs, r["odMaxMm"])["n_legs"], r["legCount"])
+            self.assertEqual(at(legs, r["odMaxMm"])["NPS_leg"], 0)
+        lugs = load(ROOT / "parts/support-lugs.json")["tables"][0]["rows"]
+        self.assertEqual([at(lugs, od)["w_base"] for od in (800, 1400, 1600)], [152.4, 152.4, 203.2])
 
     def test_every_default_lug_has_the_published_mass(self):
         """One bracket without its pad, within 8 % of the printed mass (the masses are rounded)."""
         for od in sizes.OD_CLASSES:
+            if sizes.pip_lug_row(od):
+                continue            # standard details print no mass
             r = sizes.lug_row(od)
             kg = weigh("support-lugs.json", skip=("pad",), D=od, n_lugs=1)
             self.assertLess(abs(kg / r["publishedKg"] - 1), 0.08, f"OD {od}: {kg:.1f} against {r['publishedKg']} kg")
 
     def test_legs_carry_their_class(self):
         pipes = {n: (od, wall) for n, od, wall in sizes.pipes_sch40()}
-        for od in sizes.OD_CLASSES:
+        for od in [c for c in sizes.OD_CLASSES if c > 3048]:
             row, kn = sizes.leg_values(od), sizes.support_load_kn(od, sizes.count(od))
             d, wall = pipes[row["NPS_leg"]]
             kl_r = sizes.LEG_LENGTH / (math.hypot(d, d - 2 * wall) / 4)
@@ -189,9 +214,11 @@ class SupportSizes(unittest.TestCase):
             for a, b in zip(kg, kg[1:]):
                 self.assertGreaterEqual(b, a * 0.97, name)
 
-    def test_no_plate_thinner_than_8_mm(self):
+    def test_no_plate_too_thin(self):
+        """1/4 in web and 3/8 in base for the smallest vessels, 1/2 in web from 72 in up."""
         for row in sizes.saddle_table():
-            self.assertGreaterEqual(min(row["values"]["t_p"], row["values"]["t_base"]), 8)
+            self.assertGreaterEqual(row["values"]["t_p"], 12.7 if (row["odMaxMm"] or 1e9) > 1828.8 else 6.35)
+            self.assertGreaterEqual(row["values"]["t_base"], 9.525)
         for od in sizes.OD_CLASSES:
             v = sizes.lug_values(od)
             self.assertGreaterEqual(min(v["t_base"], v["t_g"]), 8)
