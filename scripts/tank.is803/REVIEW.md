@@ -22,8 +22,6 @@ The tank builder resolves angle mass by label from section.is; these labels need
 
 - ISA 100X75X10
 - ISA 100X75X8
-- ISA 150X115X10
-- ISA 65X65X6
 
 ## Scope and gaps
 
