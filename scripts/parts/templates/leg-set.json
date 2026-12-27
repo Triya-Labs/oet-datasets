@@ -5,7 +5,7 @@
   "scope": "builtin",
   "category": "support",
   "tags": ["support", "legs"],
-  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Number, pipe size and base plate follow the shell OD (table leg_sizes): computed for a vessel three diameters long, full of water, on 1500 mm legs; not a standard. Enter your own sizes for longer legs or your company's standard. Pipe from the project's pipe dataset; for section legs copy the part and use a section primitive.",
+  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Number, pipe size and base plate follow the shell OD (table leg_sizes), picked from published leg tables up to 160 kN a leg and calculated above that, for a vessel three diameters long, full of water, on 1500 mm legs. Estimating sizes: type your own for longer legs, a heavier vessel or a company standard. Pipe from the project's pipe dataset; for section legs copy the part and use a section primitive.",
   "inputs": [
     {"name": "D", "unit": "mm", "default": 2000, "binding": "shell.OD", "$source": "shell OD (binding); default used only without a shell"},
     {"name": "n_legs", "unit": "count", "default": {"$size": "leg.n_legs"}},

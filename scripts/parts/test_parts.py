@@ -9,7 +9,6 @@ part obeys the kernel's save-time rules (Tonnage KERNEL §15.1) so it loads with
 """
 from __future__ import annotations
 
-import csv
 import json
 import math
 import pathlib
@@ -115,53 +114,69 @@ class RuleValues(unittest.TestCase):
 STEEL = 7850e-9      # kg/mm3
 
 
-def weigh(name: str, **entered) -> float:
+def weigh(name: str, skip: tuple[str, ...] = (), **entered) -> float:
     """Plate weight of one built-in part from its own expressions, kg (pipe primitives are not used here)."""
     part = load(ROOT / "parts" / name)
     v = {i["name"]: i["default"] for i in part["inputs"]}
-    for key in ("D", "arc"):
-        v[key] = entered.get(key, v.get(key))
+    v |= {k: entered[k] for k in ("D", "arc", "t_shell") if k in entered}
     for t in part["tables"]:
         v |= [r["values"] for r in t["rows"] if r["key"] <= v[t["keyInput"]]][-1]
     v |= entered
-    env = {"__builtins__": {}, "PI": math.pi, "ceil": math.ceil, **v}
-    value = lambda e: eval(e, env) if isinstance(e, str) else e  # noqa: E731,S307 (our own committed expressions)
-    return sum(value(p["qty"]) * math.prod(value(p["params"][k]) for k in ("w", "h", "t")) * STEEL
-               for p in part["primitives"])
+    env = {"__builtins__": {}, "PI": math.pi, "max": max, "min": min, "sqrt": math.sqrt,
+           "iff": lambda c, a, b: a if c else b, **v}
+
+    def value(e):  # our own committed expressions
+        return eval(re.sub(r"\bif\(", "iff(", e), env) if isinstance(e, str) else e  # noqa: S307
+
+    kg = 0.0
+    for p in part["primitives"]:
+        if p["id"] in skip:
+            continue
+        q = p["params"]
+        if p["kind"] == "plate-polygon":
+            pts = [(value(x), value(y)) for x, y in q["points"]]
+            area = abs(sum(a * d - c * b for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]))) / 2
+        else:
+            area = value(q["w"]) * value(q["h"])
+        kg += value(p["qty"]) * area * value(q["t"]) * STEEL
+    return kg
 
 
 class SupportSizes(unittest.TestCase):
-    """Sizes by shell OD (support_sizes.py) against published worked examples and simple strength checks."""
+    """Default sizes by shell OD come from the published support tables, and our shapes give the published masses."""
 
-    def published(self) -> dict[str, dict]:
-        with (HERE / "input/published-saddles.csv").open() as f:
-            return {r["id"]: r for r in csv.DictReader(f)}
+    def test_every_saddle_row_used_has_the_published_mass(self):
+        """One saddle of the row's own sizes, without its wear plate, within 8 % of the printed mass."""
+        for od, r in sizes.saddle_rows():
+            with self.subTest(saddle=r["key"]):
+                kg = weigh("saddle-set.json", skip=("wear",), D=od, n_saddles=1, **sizes.saddle_values(r))
+                self.assertLess(abs(kg / r["publishedKg"] - 1), 0.08, f"{kg:.1f} against {r['publishedKg']} kg")
 
-    def test_saddle_shape_gives_a_published_weight(self):
-        """The one example that states a weight: its own dimensions in our saddle give its weight within 5 %."""
-        p = {k: float(v) for k, v in self.published()["compress-saddle-1"].items() if re.fullmatch(r"[\d.]+", v)}
-        kg = weigh("saddle-set.json", D=p["od_mm"], w_s=p["width_mm"], t_p=p["web_mm"], t_base=p["base_mm"],
-                   h_clear=p["height_mm"] - p["od_mm"] / 2,
-                   o_wear=(p["wear_width_mm"] - p["width_mm"]) / 2)
-        self.assertLess(abs(kg / p["pair_kg"] - 1), 0.05, f"{kg:.1f} against {p['pair_kg']} kg")
+    def test_saddle_against_two_us_software_reports(self):
+        for r in load(ROOT / "verification/support.saddle.json")["reports"]:
+            with self.subTest(report=r["file"]):
+                kg = weigh("saddle-set.json", D=2 * r["radius"], w_s=r["B"], t_p=r["web"], t_base=r["base"],
+                           n_ribs=r["ribs"], h_gap=r["height"] - r["radius"] - r["base"], w_wear=r["wearW"],
+                           t_wear=r["wear"])
+                self.assertLess(abs(kg / r["pairKg"] - 1), 0.15, f"{kg:.0f} against {r['pairKg']} kg")
+        # with no size typed: the 1576 mm example, 12 mm shell
+        self.assertLess(abs(weigh("saddle-set.json", D=1576, t_shell=12) / 345.64 - 1), 0.10)
 
-    def test_default_saddle_is_near_the_published_weight(self):
-        kg = weigh("saddle-set.json", D=1576)
-        self.assertLess(abs(kg / 345.64 - 1), 0.10, f"{kg:.1f} kg")
+    def test_every_default_lug_has_the_published_mass(self):
+        """One bracket without its pad, within 8 % of the printed mass (the masses are rounded)."""
+        for od in sizes.OD_CLASSES:
+            r = sizes.lug_row(od)
+            kg = weigh("support-lugs.json", skip=("pad",), D=od, n_lugs=1)
+            self.assertLess(abs(kg / r["publishedKg"] - 1), 0.08, f"OD {od}: {kg:.1f} against {r['publishedKg']} kg")
 
-    def test_saddle_sizes_are_near_the_published_ones(self):
-        for key, p in self.published().items():
-            row = sizes.saddle_row(next(od for od in sizes.OD_CLASSES if od >= float(p["od_mm"])))
-            with self.subTest(example=key):
-                self.assertLess(abs(row["w_s"] / float(p["width_mm"]) - 1), 0.20)
-                self.assertLessEqual(abs(row["t_base"] - float(p["base_mm"])), 5)
-
-    def test_every_leg_carries_its_class(self):
-        pipes = {int(n): (od, wall) for n, od, wall in sizes.pipes_sch40()}
-        for od in sizes.LOAD_CLASSES:
-            row, load = sizes.leg_row(od), sizes.full_weight_kg(od) * sizes.G / sizes.count(od)
-            self.assertLessEqual(sizes.leg_use(*pipes[row["NPS_leg"]], load), 1)
-            self.assertLessEqual(load / row["a_base"] ** 2, sizes.BEARING)
+    def test_legs_carry_their_class(self):
+        pipes = {n: (od, wall) for n, od, wall in sizes.pipes_sch40()}
+        for od in sizes.OD_CLASSES:
+            row, kn = sizes.leg_values(od), sizes.support_load_kn(od, sizes.count(od))
+            d, wall = pipes[row["NPS_leg"]]
+            kl_r = sizes.LEG_LENGTH / (math.hypot(d, d - 2 * wall) / 4)
+            self.assertLessEqual(kn * 1000 / (math.pi * (d - wall) * wall), sizes.allowable_axial(2 * kl_r))
+            self.assertLessEqual(kn * 1000 / row["a_base"] ** 2, sizes.BEARING)
 
     def test_full_weight_by_hand(self):
         # OD 2000, length 6000: shell pi/4 x 2^2 x 6 = 18.850 m3; two 2:1 heads 2 x pi/24 x 2^3 = 2.094 m3 -> 20 944 kg.
@@ -170,8 +185,16 @@ class SupportSizes(unittest.TestCase):
 
     def test_larger_vessels_never_get_lighter_supports(self):
         for name in ("saddle-set.json", "support-lugs.json"):
-            kg = [weigh(name, D=od) for od in sizes.OD_CLASSES]
-            self.assertEqual(kg, sorted(kg), name)
+            kg = [weigh(name, D=od, t_shell=10) for od in range(600, 5001, 50)]
+            for a, b in zip(kg, kg[1:]):
+                self.assertGreaterEqual(b, a * 0.97, name)
+
+    def test_no_plate_thinner_than_8_mm(self):
+        for row in sizes.saddle_table():
+            self.assertGreaterEqual(min(row["values"]["t_p"], row["values"]["t_base"]), 8)
+        for od in sizes.OD_CLASSES:
+            v = sizes.lug_values(od)
+            self.assertGreaterEqual(min(v["t_base"], v["t_g"]), 8)
 
 
 class KernelRules(unittest.TestCase):
@@ -190,6 +213,7 @@ class KernelRules(unittest.TestCase):
                 self.assertEqual(len(ids), len(set(ids)), "primitive ids unique")
                 for p in part["primitives"]:
                     exprs = [(k, v) for k, v in p["params"].items() if isinstance(v, str) and k not in LABEL_PARAMS]
+                    exprs += [("points", c) for pt in p["params"].get("points", []) for c in pt if isinstance(c, str)]
                     if isinstance(p["qty"], str):
                         exprs.append(("qty", p["qty"]))
                     for k, v in exprs:

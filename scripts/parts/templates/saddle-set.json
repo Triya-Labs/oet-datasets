@@ -5,17 +5,19 @@
   "scope": "builtin",
   "category": "support",
   "tags": ["support", "saddle"],
-  "note": "Horizontal-vessel saddles per Tonnage KERNEL §4: wear plate, web, base plate, two end ribs and inner ribs. One instance is the whole set of n_saddles. Sizes follow the shell OD (table saddle_sizes): estimating sizes fitted to four published worked examples, not a standard. Enter your standard's sizes where you have them.",
+  "note": "Horizontal-vessel saddles per Tonnage KERNEL §4: wear plate, one lengthwise web cut to the shell, base plate and cross ribs. One instance is the whole set of n_saddles. Sizes follow the shell OD (table saddle_sizes), picked from published saddle tables for a vessel three diameters long and full of water. Estimating sizes: type your own for a longer or heavier vessel or a company standard. t_wear 0 = as thick as the shell, 8 to 18 mm.",
   "inputs": [
     {"name": "D", "unit": "mm", "default": 2000, "binding": "shell.OD", "$source": "shell OD (binding); default used only without a shell"},
+    {"name": "t_shell", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "shell t (binding); default used only without a shell"},
     {"name": "n_saddles", "unit": "count", "default": {"$rule": "SADDLE COUNT"}},
     {"name": "arc", "unit": "deg", "default": {"$rule": "SADDLE WEAR PLATE ARC"}},
     {"name": "w_s", "unit": "mm", "default": {"$size": "saddle.w_s"}},
-    {"name": "h_clear", "unit": "mm", "default": {"$size": "saddle.h_clear"}},
     {"name": "t_p", "unit": "mm", "default": {"$size": "saddle.t_p"}},
     {"name": "t_base", "unit": "mm", "default": {"$size": "saddle.t_base"}},
-    {"name": "o_wear", "unit": "mm", "default": 25, "$source": "Tonnage default, no public source (review)"},
-    {"name": "s_rib", "unit": "mm", "default": 500, "$source": "Tonnage default, no public source (review)"},
+    {"name": "n_ribs", "unit": "count", "default": {"$size": "saddle.n_ribs"}},
+    {"name": "h_gap", "unit": "mm", "default": {"$size": "saddle.h_gap"}},
+    {"name": "w_wear", "unit": "mm", "default": {"$size": "saddle.w_wear"}},
+    {"name": "t_wear", "unit": "mm", "default": 0, "$source": "0 = automatic, as thick as the shell, 8 to 18 mm"},
     {"name": "k_chord", "unit": "none", "default": {"$arc": {"value": "k_chord", "at": {"$rule": "SADDLE WEAR PLATE ARC"}}}, "$source": "geometry of the contact angle, driven by table saddle_arcs"},
     {"name": "k_mean", "unit": "none", "default": {"$arc": {"value": "k_mean", "at": {"$rule": "SADDLE WEAR PLATE ARC"}}}, "$source": "geometry of the contact angle, driven by table saddle_arcs"},
     {"name": "k_horn", "unit": "none", "default": {"$arc": {"value": "k_horn", "at": {"$rule": "SADDLE WEAR PLATE ARC"}}}, "$source": "geometry of the contact angle, driven by table saddle_arcs"}
@@ -25,10 +27,10 @@
     {"name": "saddle_arcs", "keyInput": "arc", "mode": "step", "rows": {"$arcSteps": {"from": 90, "to": 180, "step": 5}}}
   ],
   "primitives": [
-    {"id": "wear", "kind": "plate-rect", "form": "plate", "qty": "n_saddles", "note": "wear plate: 6° past each horn, o_wear past each side of the saddle", "params": {"w": "PI*(D + t_p)*(arc + 12)/360", "h": "w_s + 2*o_wear", "t": "t_p"}},
-    {"id": "web", "kind": "plate-rect", "form": "plate", "qty": "n_saddles", "note": "web: horn-to-horn chord × mean height between base plate and wear plate", "params": {"w": "k_chord*D", "h": "h_clear - t_base - t_p + k_mean*D", "t": "t_p"}},
+    {"id": "wear", "kind": "plate-rect", "form": "plate", "qty": "n_saddles", "note": "wear plate, 10° past each horn", "params": {"w": "PI*(D + if(t_wear > 0, t_wear, min(max(t_shell, 8), 18)))*min(arc + 20, 360)/360", "h": "w_wear", "t": "if(t_wear > 0, t_wear, min(max(t_shell, 8), 18))"}},
+    {"id": "web", "kind": "plate-rect", "form": "plate", "qty": "n_saddles", "note": "web: horn-to-horn chord × mean height above the base plate", "params": {"w": "k_chord*D", "h": "h_gap + k_mean*D", "t": "t_p"}},
     {"id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_saddles", "note": "base plate: chord × saddle width", "params": {"w": "k_chord*D", "h": "w_s", "t": "t_base"}},
-    {"id": "rib_end", "kind": "plate-rect", "form": "plate", "qty": "2*n_saddles", "note": "end ribs, up to the horns", "params": {"w": "w_s - t_p", "h": "h_clear - t_base - t_p + k_horn*D", "t": "t_p"}},
-    {"id": "rib", "kind": "plate-rect", "form": "plate", "qty": "n_saddles*(ceil(k_chord*D/s_rib) - 1)", "note": "inner ribs at most s_rib apart, at the mean height", "params": {"w": "w_s - t_p", "h": "h_clear - t_base - t_p + k_mean*D", "t": "t_p"}}
+    {"id": "rib_end", "kind": "plate-rect", "form": "plate", "qty": "2*n_saddles", "note": "end ribs, up to the horns", "params": {"w": "w_s", "h": "h_gap + k_horn*D", "t": "t_p"}},
+    {"id": "rib", "kind": "plate-rect", "form": "plate", "qty": "n_saddles*max(n_ribs - 2, 0)", "note": "inner ribs, near the middle of the web", "params": {"w": "w_s", "h": "h_gap + k_mean*D/2", "t": "t_p"}}
   ]
 }
