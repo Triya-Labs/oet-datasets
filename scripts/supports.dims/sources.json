@@ -1,0 +1,79 @@
+{
+  "dataset": "supports.dims",
+  "retrieved": "2026-12-27",
+  "note": "Snapshots are not redistributed. Download each URL to <sources-dir>/<file>; extract.py refuses a file whose sha256 differs. Two copies per document; the first is the primary reading.",
+  "documents": [
+    {
+      "id": "saddle",
+      "title": "OST 26-2091-93, Supports of horizontal vessels and apparatus. Construction (in force by letter of the state committee, 1993)",
+      "files": [
+        {
+          "file": "ost_neft.html",
+          "url": "https://neftoenergomash.ru/gosty-i-snipy/ost-26-2091-93-opory-gorizontalnyh-sosudov-i-apparatov.-konstrukciya",
+          "sha256": "b4d184090fc9e8714aa63b5f812c62f053a94069005a9fd6c4d122ea0fed0a02",
+          "role": "primary"
+        },
+        {
+          "file": "ost_sarrz.html",
+          "url": "https://sarrz.ru/proektirovschiku/spravochnaya_informatsiya__gost_snipyi_pb/opory_gorizontalnyh_sosudov/konstrukcija_opor_sosudov.html",
+          "sha256": "9dc0f3165654babe954b924d8d5d9bb913a35ad834de74560a6cd9a1f200c018",
+          "role": "second copy"
+        }
+      ]
+    },
+    {
+      "id": "lug",
+      "title": "GOST 26296-84, Overhung supports of suspended vertical vessels and apparatus. Basic dimensions (decree of the USSR State Committee for Standards No. 3436, 28 Sep 1984)",
+      "files": [
+        {
+          "file": "lug_en.html",
+          "url": "https://engenegr.ru/gost-26296-84",
+          "sha256": "b8f0078e9f7507c5ccbbe5f2c7b0eae183362aa73a01bd6401b6214ce4fa9fa9",
+          "role": "primary"
+        },
+        {
+          "file": "lug_dn.html",
+          "url": "https://dnaop.com/html/76572/doc-%D0%93%D0%9E%D0%A1%D0%A2_26296-84",
+          "sha256": "e370c55dcfa4a6e839e661c986c698484aea26c0e777fae9bf6d3a8d526bf08d",
+          "role": "second copy (separate OCR of the printed page)"
+        }
+      ]
+    },
+    {
+      "id": "leg",
+      "title": "ATK 24.200.03-90, Leg supports of vertical apparatus. Types, construction and dimensions (order of the USSR Ministry of Heavy Machine Building VA-002-1-6288, 19 Jun 1990)",
+      "files": [
+        {
+          "file": "leg_str.html",
+          "url": "https://files.stroyinf.ru/Data2/1/4294847/4294847832.htm",
+          "sha256": "da9e9903a921c631a790ebf47ae26ea3a3c1a2afc49b65dbc6e09ba828338a40",
+          "role": "primary"
+        },
+        {
+          "file": "leg_og.html",
+          "url": "https://www.opengost.ru/iso/23_gosty_iso/23020_gost_iso/2302001_gost_iso/7697-atk-24.200.03-90-opory-stoyki-vertikalnyh-apparatov.-tipy-konstrukciya-i-razmery.html",
+          "sha256": "15643e22c882a6314fca53e47e1225320082994214f64d9a2fa9636704d1f4e0",
+          "role": "second copy"
+        }
+      ]
+    },
+    {
+      "id": "skirt",
+      "title": "ATK 24.200.04-90, Cylindrical and conical supports of vertical apparatus. Types and basic dimensions (order of the USSR Ministry of Heavy Machine Building AV-002-1-8993, 20 Sep 1990)",
+      "files": [
+        {
+          "file": "skirt_str.html",
+          "url": "https://files.stroyinf.ru/Data1/8/8754/index.htm",
+          "sha256": "733c13494d55ef6d829a70e16d2627b4d4da04c2a0dbdeb7eea3d1cdc3451e2a",
+          "role": "primary"
+        },
+        {
+          "file": "skirt_og.html",
+          "url": "https://www.opengost.ru/iso/23_gosty_iso/23020_gost_iso/2302001_gost_iso/7706-atk-24.200.04-90-opory-cilindricheskie-i-konicheskie-vertikalnyh-apparatov.-tipy-i-razmery.html",
+          "sha256": "ea97b30e2f4ad7f1c74da8f4d2c9b66ecdb0ab3b27d018872f19f226242d938d",
+          "role": "second copy"
+        }
+      ]
+    }
+  ]
+}
