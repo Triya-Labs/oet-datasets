@@ -1,9 +1,15 @@
 {
   "id": "builtin.support-lugs",
   "name": "Support lugs (brackets)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "builtin",
   "inputs": [
+    {
+      "name": "D",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.OD"
+    },
     {
       "name": "n_lugs",
       "unit": "count",
@@ -12,47 +18,161 @@
     {
       "name": "h_g",
       "unit": "mm",
-      "default": 300
+      "default": 225
     },
     {
       "name": "w_g",
       "unit": "mm",
-      "default": 200
+      "default": 150
     },
     {
       "name": "t_g",
       "unit": "mm",
-      "default": 16
+      "default": 10
     },
     {
       "name": "w_base",
       "unit": "mm",
-      "default": 250
+      "default": 200
     },
     {
       "name": "l_base",
       "unit": "mm",
-      "default": 200
+      "default": 150
     },
     {
       "name": "t_base",
       "unit": "mm",
-      "default": 20
+      "default": 12
     },
     {
       "name": "w_top",
       "unit": "mm",
-      "default": 250
+      "default": 200
     },
     {
       "name": "l_top",
       "unit": "mm",
-      "default": 150
+      "default": 110
     },
     {
       "name": "t_top",
       "unit": "mm",
-      "default": 16
+      "default": 10
+    }
+  ],
+  "tables": [
+    {
+      "name": "lug_sizes",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "n_lugs": 4,
+            "h_g": 225,
+            "w_g": 150,
+            "t_g": 10,
+            "w_base": 200,
+            "l_base": 150,
+            "t_base": 12,
+            "w_top": 200,
+            "l_top": 110,
+            "t_top": 10
+          }
+        },
+        {
+          "key": 1200.001,
+          "values": {
+            "n_lugs": 4,
+            "h_g": 300,
+            "w_g": 200,
+            "t_g": 16,
+            "w_base": 250,
+            "l_base": 200,
+            "t_base": 16,
+            "w_top": 250,
+            "l_top": 150,
+            "t_top": 16
+          }
+        },
+        {
+          "key": 1600.001,
+          "values": {
+            "n_lugs": 4,
+            "h_g": 300,
+            "w_g": 200,
+            "t_g": 16,
+            "w_base": 250,
+            "l_base": 200,
+            "t_base": 20,
+            "w_top": 250,
+            "l_top": 150,
+            "t_top": 16
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {
+            "n_lugs": 4,
+            "h_g": 375,
+            "w_g": 250,
+            "t_g": 16,
+            "w_base": 300,
+            "l_base": 250,
+            "t_base": 25,
+            "w_top": 300,
+            "l_top": 180,
+            "t_top": 16
+          }
+        },
+        {
+          "key": 2500.001,
+          "values": {
+            "n_lugs": 4,
+            "h_g": 375,
+            "w_g": 250,
+            "t_g": 16,
+            "w_base": 300,
+            "l_base": 250,
+            "t_base": 32,
+            "w_top": 300,
+            "l_top": 180,
+            "t_top": 16
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {
+            "n_lugs": 8,
+            "h_g": 450,
+            "w_g": 300,
+            "t_g": 20,
+            "w_base": 350,
+            "l_base": 300,
+            "t_base": 32,
+            "w_top": 350,
+            "l_top": 220,
+            "t_top": 20
+          }
+        },
+        {
+          "key": 3500.001,
+          "values": {
+            "n_lugs": 8,
+            "h_g": 450,
+            "w_g": 300,
+            "t_g": 20,
+            "w_base": 350,
+            "l_base": 300,
+            "t_base": 36,
+            "w_top": 350,
+            "l_top": 220,
+            "t_top": 20
+          }
+        }
+      ]
     }
   ],
   "primitives": [
@@ -98,5 +218,5 @@
     "support",
     "lugs"
   ],
-  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Approximate defaults with no published source; enter your standard's sizes or install a pack."
+  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Number and sizes follow the shell OD (table lug_sizes): computed for a vessel three diameters long, full of water; not a standard. Enter your standard's sizes where you have them."
 }

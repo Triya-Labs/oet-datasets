@@ -1,26 +1,27 @@
 {
   "id": "builtin.leg-set",
   "name": "Leg set",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "builtin",
   "category": "support",
   "tags": ["support", "legs"],
-  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Pipe from the project's pipe dataset. Approximate defaults; for section legs copy the part and use a section primitive.",
+  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Number, pipe size and base plate follow the shell OD (table leg_sizes): computed for a vessel three diameters long, full of water, on 1500 mm legs; not a standard. Enter your own sizes for longer legs or your company's standard. Pipe from the project's pipe dataset; for section legs copy the part and use a section primitive.",
   "inputs": [
-    { "name": "n_legs", "unit": "count", "default": 4, "$source": "Tonnage default, no public source (review)" },
-    { "name": "L_leg", "unit": "mm", "default": 1500, "$source": "Tonnage default, no public source (review)" },
-    { "name": "NPS_leg", "unit": "none", "default": 6, "$source": "Tonnage default, no public source (review)" },
-    { "name": "a_base", "unit": "mm", "default": 250, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_base", "unit": "mm", "default": 20, "$source": "Tonnage default, no public source (review)" },
-    { "name": "L_brace", "unit": "mm", "default": 0, "$source": "no bracing unless entered" },
-    { "name": "NPS_brace", "unit": "none", "default": 2, "$source": "Tonnage default, no public source (review)" }
+    {"name": "D", "unit": "mm", "default": 2000, "binding": "shell.OD", "$source": "shell OD (binding); default used only without a shell"},
+    {"name": "n_legs", "unit": "count", "default": {"$size": "leg.n_legs"}},
+    {"name": "L_leg", "unit": "mm", "default": 1500, "$source": "Tonnage default, no public source (review)"},
+    {"name": "NPS_leg", "unit": "none", "default": {"$size": "leg.NPS_leg"}},
+    {"name": "a_base", "unit": "mm", "default": {"$size": "leg.a_base"}},
+    {"name": "t_base", "unit": "mm", "default": {"$size": "leg.t_base"}},
+    {"name": "L_brace", "unit": "mm", "default": 0, "$source": "no bracing unless entered"},
+    {"name": "NPS_brace", "unit": "none", "default": 2, "$source": "Tonnage default, no public source (review)"}
+  ],
+  "tables": [
+    {"name": "leg_sizes", "keyInput": "D", "mode": "step", "rows": {"$sizeSteps": "leg"}}
   ],
   "primitives": [
-    { "id": "leg", "kind": "pipe", "form": "pipe", "qty": "n_legs",
-      "note": "legs", "params": { "nps": "NPS_leg", "schedule": "40", "L": "L_leg" } },
-    { "id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_legs",
-      "note": "base plate under each leg", "params": { "w": "a_base", "h": "a_base", "t": "t_base" } },
-    { "id": "brace", "kind": "pipe", "form": "pipe", "qty": "if(L_brace > 0, 1, 0)",
-      "note": "bracing, total length", "params": { "nps": "NPS_brace", "schedule": "40", "L": "max(L_brace, 1)" } }
+    {"id": "leg", "kind": "pipe", "form": "pipe", "qty": "n_legs", "note": "legs", "params": {"nps": "NPS_leg", "schedule": "40", "L": "L_leg"}},
+    {"id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_legs", "note": "base plate under each leg", "params": {"w": "a_base", "h": "a_base", "t": "t_base"}},
+    {"id": "brace", "kind": "pipe", "form": "pipe", "qty": "if(L_brace > 0, 1, 0)", "note": "bracing, total length", "params": {"nps": "NPS_brace", "schedule": "40", "L": "max(L_brace, 1)"}}
   ]
 }

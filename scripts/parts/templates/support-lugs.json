@@ -1,29 +1,30 @@
 {
   "id": "builtin.support-lugs",
   "name": "Support lugs (brackets)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "builtin",
   "category": "support",
   "tags": ["support", "lugs"],
-  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Approximate defaults with no published source; enter your standard's sizes or install a pack.",
+  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Number and sizes follow the shell OD (table lug_sizes): computed for a vessel three diameters long, full of water; not a standard. Enter your standard's sizes where you have them.",
   "inputs": [
-    { "name": "n_lugs", "unit": "count", "default": 4, "$source": "Tonnage default, no public source (review)" },
-    { "name": "h_g", "unit": "mm", "default": 300, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_g", "unit": "mm", "default": 200, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_g", "unit": "mm", "default": 16, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_base", "unit": "mm", "default": 250, "$source": "Tonnage default, no public source (review)" },
-    { "name": "l_base", "unit": "mm", "default": 200, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_base", "unit": "mm", "default": 20, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_top", "unit": "mm", "default": 250, "$source": "Tonnage default, no public source (review)" },
-    { "name": "l_top", "unit": "mm", "default": 150, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_top", "unit": "mm", "default": 16, "$source": "Tonnage default, no public source (review)" }
+    {"name": "D", "unit": "mm", "default": 2000, "binding": "shell.OD", "$source": "shell OD (binding); default used only without a shell"},
+    {"name": "n_lugs", "unit": "count", "default": {"$size": "lug.n_lugs"}},
+    {"name": "h_g", "unit": "mm", "default": {"$size": "lug.h_g"}},
+    {"name": "w_g", "unit": "mm", "default": {"$size": "lug.w_g"}},
+    {"name": "t_g", "unit": "mm", "default": {"$size": "lug.t_g"}},
+    {"name": "w_base", "unit": "mm", "default": {"$size": "lug.w_base"}},
+    {"name": "l_base", "unit": "mm", "default": {"$size": "lug.l_base"}},
+    {"name": "t_base", "unit": "mm", "default": {"$size": "lug.t_base"}},
+    {"name": "w_top", "unit": "mm", "default": {"$size": "lug.w_top"}},
+    {"name": "l_top", "unit": "mm", "default": {"$size": "lug.l_top"}},
+    {"name": "t_top", "unit": "mm", "default": {"$size": "lug.t_top"}}
+  ],
+  "tables": [
+    {"name": "lug_sizes", "keyInput": "D", "mode": "step", "rows": {"$sizeSteps": "lug"}}
   ],
   "primitives": [
-    { "id": "gusset", "kind": "plate-rect", "form": "plate", "qty": "2*n_lugs",
-      "note": "gussets, two per lug", "params": { "w": "w_g", "h": "h_g", "t": "t_g" } },
-    { "id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_lugs",
-      "note": "base (bearing) plate", "params": { "w": "w_base", "h": "l_base", "t": "t_base" } },
-    { "id": "top", "kind": "plate-rect", "form": "plate", "qty": "n_lugs",
-      "note": "top plate", "params": { "w": "w_top", "h": "l_top", "t": "t_top" } }
+    {"id": "gusset", "kind": "plate-rect", "form": "plate", "qty": "2*n_lugs", "note": "gussets, two per lug", "params": {"w": "w_g", "h": "h_g", "t": "t_g"}},
+    {"id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_lugs", "note": "base (bearing) plate", "params": {"w": "w_base", "h": "l_base", "t": "t_base"}},
+    {"id": "top", "kind": "plate-rect", "form": "plate", "qty": "n_lugs", "note": "top plate", "params": {"w": "w_top", "h": "l_top", "t": "t_top"}}
   ]
 }
