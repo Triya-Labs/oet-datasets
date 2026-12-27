@@ -14,7 +14,8 @@ states as a rule is not typed in a template but read here from datasets/rules.su
   {"$arc": {"value", "at"}}              → one saddle arc factor (`arc_factors`) at an angle
   {"$arcSteps": {"from", "to", "step"}}  → step rows key a → all saddle arc factors at a
   {"$size": "<part>.<name>"}             → the first row's value in support_sizes.py's table for that part
-  {"$sizeSteps": "<part>"}               → that whole table as step rows
+  {"$sizeSteps": "<part>"}               → that whole table as step rows (a steel section goes in the row's `sections`)
+  {"$sinPi": n}, {"$baySteps": {from,to}}→ distance between neighbours of n legs on a circle, per diameter: sin(180°/n)
 
 `$source` on an input says where its default comes from; it is stripped from the part and listed in REVIEW.md.
 Deterministic; prints one line per part written.
@@ -102,6 +103,11 @@ def resolve(value, rules: dict, sources: list[str]):
         if "$arcSteps" in value:
             s = value["$arcSteps"]
             return [{"key": a, "values": arc_factors(a)} for a in range(s["from"], s["to"] + 1, s["step"])]
+        if "$sinPi" in value:
+            return round(math.sin(math.pi / value["$sinPi"]), 6)
+        if "$baySteps" in value:
+            s = value["$baySteps"]
+            return [{"key": n, "values": {"k_bay": round(math.sin(math.pi / n), 6)}} for n in range(s["from"], s["to"] + 1)]
         if "$size" in value:
             part, name = value["$size"].split(".")
             sources.append(f"support_sizes.py {part} table by shell OD")
@@ -109,7 +115,9 @@ def resolve(value, rules: dict, sources: list[str]):
         if "$sizeSteps" in value:
             out, key = [], 0
             for r in SIZES[value["$sizeSteps"]]:
-                out.append({"key": key, "values": r["values"]})
+                numbers = {k: v for k, v in r["values"].items() if not isinstance(v, str)}
+                texts = {k: v for k, v in r["values"].items() if isinstance(v, str)}
+                out.append({"key": key, "values": numbers, **({"sections": texts} if texts else {})})
                 if r["odMaxMm"] is not None:
                     key = round(r["odMaxMm"] + STEP_EPS, 6)
             return out
@@ -119,7 +127,7 @@ def resolve(value, rules: dict, sources: list[str]):
     return value
 
 
-PART_KEYS = ["id", "name", "version", "scope", "inputs", "tables", "primitives", "category", "tags", "note"]
+PART_KEYS = ["id", "name", "version", "scope", "inputs", "sections", "tables", "primitives", "category", "tags", "note"]
 
 
 def build(template: dict, rules: dict) -> tuple[dict, list[tuple[str, object, str]]]:
@@ -133,6 +141,9 @@ def build(template: dict, rules: dict) -> tuple[dict, list[tuple[str, object, st
         review.append((clean["name"], clean["default"], inp.get("$source") or "; ".join(sources)))
     part = dict(template)
     part["inputs"] = inputs
+    if "sections" in part:
+        part["sections"] = resolve(part["sections"], rules, [])
+        review += [(x["name"], x["default"], "support_sizes.py leg table by shell OD") for x in part["sections"]]
     if "tables" in part:
         part["tables"] = resolve(part["tables"], rules, [])
     part = {k: part[k] for k in PART_KEYS if k in part}

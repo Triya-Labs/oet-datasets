@@ -1,29 +1,36 @@
 {
   "id": "builtin.leg-set",
   "name": "Leg set",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "scope": "builtin",
   "category": "support",
   "tags": ["support", "legs"],
-  "note": "Legs per Tonnage KERNEL §4: n_legs legs of length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. A leg is an angle or beam of kg_m, or, when NPS_leg is not 0, a Sch 40 pipe. Number, size and base plate follow the shell OD (table leg_sizes): angles to 2133.6 mm (84 in) and beams to 3048 mm (120 in) from common US standard details, pipe legs calculated for a full vessel above. Estimating sizes: type your own for long legs, a heavy vessel or a company standard.",
+  "note": "Legs per Tonnage KERNEL §4: n_legs legs of length L_leg and a square base plate on each. A leg is a steel section picked by name (angle, channel, I-beam); a Sch 40 pipe when NPS_leg is not 0; or a section of your own when its kg_m is not 0. bracing 1 = two crossed diagonals between neighbouring legs, over the leg length; L_brace is a typed total length instead. Bracing is NPS_brace Sch 40 pipe. Number, size and base plate follow the shell OD (table leg_sizes): angles to 2133.6 mm (84 in) and beams to 3048 mm (120 in) from common US standard details, pipe legs calculated for a full vessel above; Tonnage checks the vessel's own weight. Estimating sizes: type your own for a company standard.",
   "inputs": [
     {"name": "D", "unit": "mm", "default": 2000, "binding": "shell.OD", "$source": "shell OD (binding); default used only without a shell"},
     {"name": "n_legs", "unit": "count", "default": {"$size": "leg.n_legs"}},
     {"name": "L_leg", "unit": "mm", "default": 1500, "$source": "Tonnage default, no public source (review)"},
-    {"name": "kg_m", "unit": "none", "default": {"$size": "leg.kg_m"}},
+    {"name": "kg_m", "unit": "none", "default": 0, "$source": "0 = the picked section or pipe; kg per metre of your own section wins"},
     {"name": "NPS_leg", "unit": "none", "default": {"$size": "leg.NPS_leg"}},
     {"name": "a_base", "unit": "mm", "default": {"$size": "leg.a_base"}},
     {"name": "t_base", "unit": "mm", "default": {"$size": "leg.t_base"}},
-    {"name": "L_brace", "unit": "mm", "default": 0, "$source": "no bracing unless entered"},
-    {"name": "NPS_brace", "unit": "none", "default": 2, "$source": "Tonnage default, no public source (review)"}
+    {"name": "bracing", "unit": "none", "default": 0, "$source": "0 = no bracing, 1 = crossed bracing between neighbouring legs"},
+    {"name": "L_brace", "unit": "mm", "default": 0, "$source": "0 = none typed"},
+    {"name": "NPS_brace", "unit": "none", "default": 2, "$source": "Tonnage default, no public source (review)"},
+    {"name": "k_bay", "unit": "none", "default": {"$sinPi": 4}, "$source": "distance between neighbouring legs per OD, driven by table leg_bays"}
+  ],
+  "sections": [
+    {"name": "section", "default": {"$size": "leg.section"}}
   ],
   "tables": [
-    {"name": "leg_sizes", "keyInput": "D", "mode": "step", "rows": {"$sizeSteps": "leg"}}
+    {"name": "leg_sizes", "keyInput": "D", "mode": "step", "rows": {"$sizeSteps": "leg"}},
+    {"name": "leg_bays", "keyInput": "n_legs", "mode": "step", "rows": {"$baySteps": {"from": 2, "to": 24}}}
   ],
   "primitives": [
-    {"id": "section", "kind": "fixed", "form": "section", "qty": "if(NPS_leg > 0, 0, n_legs)", "note": "angle or beam legs, kg_m × length", "params": {"kg": "kg_m*L_leg/1000"}},
-    {"id": "leg", "kind": "pipe", "form": "pipe", "qty": "if(NPS_leg > 0, n_legs, 0)", "note": "pipe legs", "params": {"nps": "if(NPS_leg > 0, NPS_leg, 4)", "schedule": "40", "L": "L_leg"}},
+    {"id": "section", "kind": "section", "form": "section", "qty": "if(kg_m > 0, 0, if(NPS_leg > 0, 0, n_legs))", "note": "angle, channel or I-beam legs", "params": {"designation": "section", "L": "L_leg"}},
+    {"id": "own", "kind": "fixed", "form": "section", "qty": "if(kg_m > 0, n_legs, 0)", "note": "legs of your own section, kg_m × length", "params": {"kg": "kg_m*L_leg/1000"}},
+    {"id": "leg", "kind": "pipe", "form": "pipe", "qty": "if(kg_m > 0, 0, if(NPS_leg > 0, n_legs, 0))", "note": "pipe legs", "params": {"nps": "if(NPS_leg > 0, NPS_leg, 4)", "schedule": "40", "L": "L_leg"}},
     {"id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_legs", "note": "base plate under each leg", "params": {"w": "a_base", "h": "a_base", "t": "t_base"}},
-    {"id": "brace", "kind": "pipe", "form": "pipe", "qty": "if(L_brace > 0, 1, 0)", "note": "bracing, total length", "params": {"nps": "NPS_brace", "schedule": "40", "L": "max(L_brace, 1)"}}
+    {"id": "brace", "kind": "pipe", "form": "pipe", "qty": "if(bracing > 0, 2*n_legs, if(L_brace > 0, 1, 0))", "note": "bracing", "params": {"nps": "NPS_brace", "schedule": "40", "L": "if(bracing > 0, sqrt((k_bay*D)*(k_bay*D) + L_leg*L_leg), max(L_brace, 1))"}}
   ]
 }

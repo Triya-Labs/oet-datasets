@@ -57,7 +57,7 @@ class Generated(unittest.TestCase):
 
     def test_one_template_per_part(self):
         self.assertEqual([t.name for t in TEMPLATES], [p.name for p in PARTS])
-        self.assertEqual(len(PARTS), 19)
+        self.assertEqual(len(PARTS), 20)
 
     def test_every_default_has_a_stated_source(self):
         for t in TEMPLATES:
@@ -136,6 +136,8 @@ def weigh(name: str, skip: tuple[str, ...] = (), **entered) -> float:
         if p["kind"] == "plate-polygon":
             pts = [(value(x), value(y)) for x, y in q["points"]]
             area = abs(sum(a * d - c * b for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]))) / 2
+        elif p["kind"] == "annulus":
+            area = math.pi / 4 * (value(q["od"]) ** 2 - value(q["id"]) ** 2)
         else:
             area = value(q["w"]) * value(q["h"])
         kg += value(p["qty"]) * area * value(q["t"]) * STEEL
@@ -182,6 +184,7 @@ class SupportSizes(unittest.TestCase):
         for r in sizes.rows("support.leg-pip"):
             self.assertEqual(at(legs, r["odMaxMm"])["n_legs"], r["legCount"])
             self.assertEqual(at(legs, r["odMaxMm"])["NPS_leg"], 0)
+            self.assertEqual([x["sections"] for x in legs if x["key"] <= r["odMaxMm"]][-1], {"section": r["section"]})
         lugs = load(ROOT / "parts/support-lugs.json")["tables"][0]["rows"]
         self.assertEqual([at(lugs, od)["w_base"] for od in (800, 1400, 1600)], [152.4, 152.4, 203.2])
 
@@ -221,7 +224,39 @@ class SupportSizes(unittest.TestCase):
             self.assertGreaterEqual(row["values"]["t_base"], 9.525)
         for od in sizes.OD_CLASSES:
             v = sizes.lug_values(od)
-            self.assertGreaterEqual(min(v["t_base"], v["t_g"]), 8)
+            self.assertGreaterEqual(min(v["t_base"], v["t_g"], v["t_top"]), 8)
+
+    def test_bracket_arrangements_by_hand(self):
+        # OD 800, standard bracket: l_base 195, top plate 50.8 x 152.4 x 19.05 = 1.157746 kg each.
+        plain, top, rings = (weigh("support-lugs.json", D=800, t_shell=10, type=t) for t in (1, 2, 3))
+        self.assertAlmostEqual(top - plain, 4 * 1.157746, places=4)
+        # rings in place of 4 bottom plates (195 x 152.4 x 19.05 = 4.444104 kg) and 4 top plates:
+        # bottom pi/4 (1190^2 - 800^2) x 19.05 = 91.145743 kg, top pi/4 (901.6^2 - 800^2) x 19.05 = 20.304459 kg
+        bottom = math.pi / 4 * (1190 ** 2 - 800 ** 2) * 19.05 * STEEL
+        upper = math.pi / 4 * (901.6 ** 2 - 800 ** 2) * 19.05 * STEEL
+        self.assertAlmostEqual(rings, plain - 4 * 4.444104 + bottom + upper, places=4)
+
+    def test_skirt_base_by_hand(self):
+        # 1 in bolts, 8 of them, skirt OD 2000: ring OD 2000 + 2 x 95.25 = 2190.5, ID 2190.5 - 2 x 152.4 = 1885.7, t 12.7
+        ring = math.pi / 4 * (2190.5 ** 2 - 1885.7 ** 2) * 12.7 * STEEL
+        self.assertAlmostEqual(weigh("skirt-base.json", D=2000, type=1), ring, places=6)
+        # gussets 95.25 x (117.475 + 22.225 = 139.7) x 9.525 = 0.994943 kg x 16
+        self.assertAlmostEqual(weigh("skirt-base.json", D=2000, type=2), ring + 16 * 0.994943, places=3)
+        # chairs: gussets 95.25 x 117.475 x 9.525 = 0.836657 x 16, top plates 127 x 95.25 x 22.225 = 2.110491 x 8
+        self.assertAlmostEqual(weigh("skirt-base.json", D=2000, type=3), ring + 16 * 0.836657 + 8 * 2.110491, places=3)
+        # top ring: pi/4 (2190.5^2 - 2000^2) x 22.225
+        upper = math.pi / 4 * (2190.5 ** 2 - 2000 ** 2) * 22.225 * STEEL
+        self.assertAlmostEqual(weigh("skirt-base.json", D=2000, type=4), ring + 16 * 0.836657 + upper, places=3)
+
+    def test_skirt_sizes_by_bolt(self):
+        rows = {t["name"]: t["rows"] for t in load(ROOT / "parts/skirt-base.json")["tables"]}["skirt_sizes"]
+        at = lambda d: [r["values"] for r in rows if r["key"] <= d][-1]  # noqa: E731
+        for r in sizes.rows("support.skirt-chair-pip"):
+            if r["form"] == "B":
+                v = at(r["boltMm"])
+                self.assertEqual((v["w_ring"], v["t_top"], v["l_top"]), (r["ringWidthMm"], r["topPlateThkMm"], r["topPlateLengthMm"]))
+        self.assertEqual(at(24), at(25.4))              # M24 takes the 1 in row
+        self.assertEqual(at(30), at(31.75))
 
 
 class KernelRules(unittest.TestCase):
@@ -236,6 +271,9 @@ class KernelRules(unittest.TestCase):
                 names = [i["name"] for i in part["inputs"]]
                 self.assertEqual(len(names), len(set(names)), "input names unique")
                 self.assertFalse(set(names) & RESERVED, "input names not reserved")
+                sections = [x["name"] for x in part.get("sections", [])]
+                self.assertFalse(set(sections) & set(names), "a section has its own name")
+                self.assertFalse(set(sections) & RESERVED)
                 ids = [p["id"] for p in part["primitives"]]
                 self.assertEqual(len(ids), len(set(ids)), "primitive ids unique")
                 for p in part["primitives"]:
@@ -256,6 +294,7 @@ class KernelRules(unittest.TestCase):
                     self.assertEqual(keys, sorted(set(keys)), f"table {t['name']} strictly ascending")
                     for r in t["rows"]:
                         self.assertLessEqual(set(r["values"]), set(names) - {t["keyInput"]})
+                        self.assertLessEqual(set(r.get("sections", {})), set(sections))
 
 
 class Generator(unittest.TestCase):

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OET parametric part (Tonnage DATA-MODEL §6, schema v2)",
+  "title": "OET parametric part (Tonnage DATA-MODEL §6, schema v4)",
   "type": "object",
   "required": ["id", "name", "version", "scope", "inputs", "primitives", "category", "tags"],
   "additionalProperties": false,
@@ -30,6 +30,19 @@
         }
       }
     },
+    "sections": {
+      "description": "Steel section inputs: a designation, used by name in a section primitive's designation",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "default"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/identifier" },
+          "default": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "tables": {
       "type": "array",
       "items": {
@@ -49,7 +62,8 @@
               "additionalProperties": false,
               "properties": {
                 "key": { "type": "number" },
-                "values": { "type": "object", "additionalProperties": { "type": "number" } }
+                "values": { "type": "object", "additionalProperties": { "type": "number" } },
+                "sections": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } }
               }
             }
           }

@@ -8,8 +8,9 @@ scripts/supports.pip/SOURCE.md): saddles and legs by shell OD, lugs by the load 
 load-rated tables take over (support.saddle, support.leg, support.lug; scripts/supports.dims/SOURCE.md).
 
 A part's table can follow one input only, the OD, so a load is that of a design vessel: length 3 x OD, full of water,
-wall max(8 mm, OD/200), steel x 1.3 for heads, nozzles and fittings. A longer or heavier vessel needs its sizes typed
-until the app checks the vessel's own load (scripts/supports.pip/choose.py is the rule for that).
+wall max(8 mm, OD/200), steel x 1.3 for heads, nozzles and fittings. Tonnage then checks the vessel's own load
+and moves up a size where that is needed (its KERNEL 4.2, the rule of scripts/supports.pip/choose.py). The skirt base goes
+by anchor bolt size.
 
 Outside every table:
 Saddles above 4040 mm: the saddle of a 4337 mm vessel in a published US software report
@@ -162,13 +163,15 @@ def leg_values(od: float) -> dict:
         a = math.ceil(max(d + 100, math.sqrt(kn * 1000 / BEARING)) / 10) * 10
         arm = (a - 0.8 * d) / 2                                                     # AISC base plate cantilever
         t = max(30, next(p for p in PLATES if p >= arm * math.sqrt(3 * kn * 1000 / a ** 2 / PLATE_BENDING)))
-    return {"n_legs": count(od), "kg_m": 0, "NPS_leg": nps, "a_base": a, "t_base": t}
+    return {"n_legs": count(od), "NPS_leg": nps, "a_base": a, "t_base": t}
 
 
 def pip_leg_values(r: dict) -> dict:
-    kg_m = next(x["kgPerM"] for x in rows("section.us") if x["designation"] == r["section"])
-    return {"n_legs": r["legCount"], "kg_m": kg_m, "NPS_leg": 0, "a_base": r["basePlateLengthMm"],
-            "t_base": r["basePlateThkMm"]}
+    """`section` is a designation: generate.py puts it in the table row's `sections`, beside the numbers."""
+    if not any(x["designation"] == r["section"] for x in rows("section.us")):
+        raise KeyError(f"{r['section']} is not in section.us")
+    return {"n_legs": r["legCount"], "NPS_leg": 0, "a_base": r["basePlateLengthMm"], "t_base": r["basePlateThkMm"],
+            "section": r["section"]}
 
 
 def leg_table() -> list[dict]:
@@ -190,23 +193,53 @@ def pip_lug_row(od: float) -> dict | None:
     return next((r for r in rows("support.lug-pip") if kn <= choose.lug_rating(r)), None)
 
 
+def top_past_gusset() -> float:
+    """mm the top plate reaches past the gussets: 1/2 in on both standard lugs."""
+    (past,) = {round(r["topPlateReachMm"] - r["gussetTopMm"], 3) for r in rows("support.lug-pip")}
+    return past
+
+
 def lug_values(od: float) -> dict:
-    """The base plate reach is not in the standard details: it is that of the rated bracket for the same load."""
+    """The base plate reach is not in the standard details: it is that of the rated bracket for the same load.
+
+    `type` is the arrangement the source draws: 2 with a top plate (standard details), 1 without (rated brackets). A
+    rated bracket still gets top plate sizes, for an engineer who picks a top plate or continuous rings: as thick as its
+    gussets, reaching as far past them as on the standard details.
+    """
     r, p = lug_row(od), pip_lug_row(od)
     if p:
-        return {"n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": p["plateWidthMm"], "t_base": p["basePlateThkMm"],
+        return {"type": 2, "n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": p["plateWidthMm"], "t_base": p["basePlateThkMm"],
                 "h_g": p["gussetHeightMm"], "w_g": p["gussetTopMm"], "h_toe": p["gussetToeMm"], "t_g": p["gussetThkMm"],
-                "l_top": p["topPlateReachMm"], "w_pad": p["padWidthMm"], "h_pad": p["padHeightMm"], "t_free": PAD_FREE}
+                "l_top": p["topPlateReachMm"], "t_top": p["topPlateThkMm"], "w_pad": p["padWidthMm"], "h_pad": p["padHeightMm"], "t_free": PAD_FREE}
     toe = max(0.0, r["gussetHeightMm"] - (r["baseLengthMm"] - r["gussetTopMm"]) * math.sqrt(3))
-    return {"n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": r["baseWidthMm"], "t_base": r["baseThkMm"],
+    return {"type": 1, "n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": r["baseWidthMm"], "t_base": r["baseThkMm"],
             "h_g": r["gussetHeightMm"], "w_g": r["gussetTopMm"], "h_toe": round(toe, 1), "t_g": r["gussetThkMm"],
-            "l_top": 0, "w_pad": r["padWidthMm"], "h_pad": r["padHeightMm"], "t_free": 0}
+            "l_top": round(r["gussetTopMm"] + top_past_gusset(), 3), "t_top": r["gussetThkMm"], "w_pad": r["padWidthMm"],
+            "h_pad": r["padHeightMm"], "t_free": 0}
+
+
+# ---- skirt base ------------------------------------------------------------------------------------------------
+
+BOLT_FIT = 1.06                 # an M24 bolt takes the 1 in row, as in choose.chair
+
+
+def skirt_table() -> list[dict]:
+    """Base ring and anchor chair by anchor bolt diameter. `h_g` is the clear gusset height."""
+    out = []
+    for r in rows("support.skirt-chair-pip"):
+        if r["form"] != "B":
+            continue
+        out.append((round(r["boltMm"] * BOLT_FIT, 3), {
+            "w_ring": r["ringWidthMm"], "p_out": round(r["skirtToBoltMm"] + r["boltToEdgeMm"], 3), "t_ring": r["baseRingThkMm"],
+            "h_g": round(r["heightMm"] - r["baseRingThkMm"] - r["topPlateThkMm"], 3), "t_g": r["gussetThkMm"],
+            "l_top": r["topPlateLengthMm"], "t_top": r["topPlateThkMm"]}))
+    return merged(out)
 
 
 # ---- tables ----------------------------------------------------------------------------------------------------
 
 def merged(classes: list[tuple[float | None, dict]]) -> list[dict]:
-    """[{odMaxMm, values}], neighbouring equal classes joined; the last class is open-ended."""
+    """[{odMaxMm, values}] (skirt: bolt diameter), neighbouring equal classes joined; the last class is open-ended."""
     out: list[dict] = []
     for od, values in classes:
         if out and out[-1]["values"] == values:
@@ -219,7 +252,7 @@ def merged(classes: list[tuple[float | None, dict]]) -> list[dict]:
 
 def sizes() -> dict:
     return {"saddle": saddle_table(), "leg": leg_table(),
-            "lug": merged([(od, lug_values(od)) for od in OD_CLASSES])}
+            "lug": merged([(od, lug_values(od)) for od in OD_CLASSES]), "skirt": skirt_table()}
 
 
 if __name__ == "__main__":
