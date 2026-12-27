@@ -1,7 +1,7 @@
 {
   "id": "builtin.saddle-set",
   "name": "Saddle set",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "scope": "builtin",
   "inputs": [
     {
@@ -29,22 +29,22 @@
     {
       "name": "w_s",
       "unit": "mm",
-      "default": 250
+      "default": 101.6
     },
     {
       "name": "t_p",
       "unit": "mm",
-      "default": 8
+      "default": 6.35
     },
     {
       "name": "t_base",
       "unit": "mm",
-      "default": 14
+      "default": 9.525
     },
     {
       "name": "n_ribs",
       "unit": "count",
-      "default": 3
+      "default": 2
     },
     {
       "name": "h_gap",
@@ -54,12 +54,22 @@
     {
       "name": "w_wear",
       "unit": "mm",
-      "default": 360
+      "default": 127
     },
     {
       "name": "t_wear",
       "unit": "mm",
-      "default": 0
+      "default": 6.35
+    },
+    {
+      "name": "w_rib",
+      "unit": "mm",
+      "default": 69.85
+    },
+    {
+      "name": "t_rib",
+      "unit": "mm",
+      "default": 6.35
     },
     {
       "name": "k_chord",
@@ -86,100 +96,113 @@
         {
           "key": 0,
           "values": {
-            "w_s": 250,
-            "t_p": 8,
-            "t_base": 14,
+            "w_s": 101.6,
+            "t_p": 6.35,
+            "t_base": 9.525,
+            "n_ribs": 2,
+            "h_gap": 180,
+            "w_wear": 127,
+            "t_wear": 6.35,
+            "w_rib": 69.85,
+            "t_rib": 6.35
+          }
+        },
+        {
+          "key": 762.001,
+          "values": {
+            "w_s": 152.4,
+            "t_p": 6.35,
+            "t_base": 9.525,
             "n_ribs": 3,
             "h_gap": 180,
-            "w_wear": 360
+            "w_wear": 177.8,
+            "t_wear": 6.35,
+            "w_rib": 120.65,
+            "t_rib": 6.35
           }
         },
         {
-          "key": 1228.001,
+          "key": 1219.201,
           "values": {
-            "w_s": 250,
-            "t_p": 8,
-            "t_base": 14,
-            "n_ribs": 3,
+            "w_s": 152.4,
+            "t_p": 9.525,
+            "t_base": 9.525,
+            "n_ribs": 4,
             "h_gap": 180,
-            "w_wear": 400
+            "w_wear": 177.8,
+            "t_wear": 9.525,
+            "w_rib": 117.475,
+            "t_rib": 9.525
           }
         },
         {
-          "key": 1428.001,
+          "key": 1828.801,
           "values": {
-            "w_s": 300,
-            "t_p": 8,
-            "t_base": 14,
-            "n_ribs": 3,
-            "h_gap": 180,
-            "w_wear": 400
-          }
-        },
-        {
-          "key": 1820.001,
-          "values": {
-            "w_s": 300,
-            "t_p": 8,
-            "t_base": 16,
-            "n_ribs": 3,
-            "h_gap": 180,
-            "w_wear": 450
-          }
-        },
-        {
-          "key": 2028.001,
-          "values": {
-            "w_s": 300,
-            "t_p": 8,
-            "t_base": 16,
+            "w_s": 203.2,
+            "t_p": 12.7,
+            "t_base": 12.7,
             "n_ribs": 5,
             "h_gap": 180,
-            "w_wear": 450
+            "w_wear": 228.6,
+            "t_wear": 9.525,
+            "w_rib": 165.1,
+            "t_rib": 12.7
           }
         },
         {
-          "key": 2232.001,
+          "key": 2438.401,
           "values": {
-            "w_s": 300,
-            "t_p": 10,
-            "t_base": 18,
-            "n_ribs": 5,
+            "w_s": 254,
+            "t_p": 12.7,
+            "t_base": 12.7,
+            "n_ribs": 6,
             "h_gap": 180,
-            "w_wear": 450
+            "w_wear": 279.4,
+            "t_wear": 9.525,
+            "w_rib": 215.9,
+            "t_rib": 12.7
           }
         },
         {
-          "key": 2832.001,
+          "key": 2895.601,
           "values": {
-            "w_s": 300,
-            "t_p": 14,
-            "t_base": 20,
-            "n_ribs": 5,
+            "w_s": 254,
+            "t_p": 15.875,
+            "t_base": 15.875,
+            "n_ribs": 6,
             "h_gap": 180,
-            "w_wear": 450
+            "w_wear": 279.4,
+            "t_wear": 9.525,
+            "w_rib": 212.725,
+            "t_rib": 12.7
           }
         },
         {
-          "key": 3240.001,
+          "key": 3048.001,
           "values": {
-            "w_s": 300,
-            "t_p": 14,
-            "t_base": 20,
-            "n_ribs": 5,
+            "w_s": 254,
+            "t_p": 15.875,
+            "t_base": 15.875,
+            "n_ribs": 7,
             "h_gap": 180,
-            "w_wear": 500
+            "w_wear": 279.4,
+            "t_wear": 9.525,
+            "w_rib": 212.725,
+            "t_rib": 12.7
           }
         },
         {
-          "key": 3436.001,
+          "key": 3657.601,
           "values": {
             "w_s": 300,
             "t_p": 22,
             "t_base": 25,
             "n_ribs": 5,
             "h_gap": 180,
-            "w_wear": 500
+            "w_wear": 500,
+            "t_wear": 0,
+            "w_rib": 300,
+            "t_rib": 22
           }
         },
         {
@@ -190,7 +213,10 @@
             "t_base": 38,
             "n_ribs": 7,
             "h_gap": 180,
-            "w_wear": 710
+            "w_wear": 710,
+            "t_wear": 0,
+            "w_rib": 410,
+            "t_rib": 22
           }
         }
       ]
@@ -361,9 +387,9 @@
       "kind": "plate-rect",
       "form": "plate",
       "qty": "n_saddles",
-      "note": "wear plate, 10° past each horn",
+      "note": "wear plate, shell radius / 10 past each horn",
       "params": {
-        "w": "PI*(D + if(t_wear > 0, t_wear, min(max(t_shell, 8), 18)))*min(arc + 20, 360)/360",
+        "w": "PI*(D + if(t_wear > 0, t_wear, min(max(t_shell, 8), 18)))*arc/360 + D/10",
         "h": "w_wear",
         "t": "if(t_wear > 0, t_wear, min(max(t_shell, 8), 18))"
       }
@@ -399,7 +425,7 @@
       "qty": "2*n_saddles",
       "note": "end ribs, up to the horns",
       "params": {
-        "w": "w_s",
+        "w": "w_rib",
         "h": "h_gap + k_horn*D",
         "t": "t_p"
       }
@@ -411,9 +437,9 @@
       "qty": "n_saddles*max(n_ribs - 2, 0)",
       "note": "inner ribs, near the middle of the web",
       "params": {
-        "w": "w_s",
+        "w": "w_rib",
         "h": "h_gap + k_mean*D/2",
-        "t": "t_p"
+        "t": "t_rib"
       }
     }
   ],
@@ -422,5 +448,5 @@
     "support",
     "saddle"
   ],
-  "note": "Horizontal-vessel saddles per Tonnage KERNEL §4: wear plate, one lengthwise web cut to the shell, base plate and cross ribs. One instance is the whole set of n_saddles. Sizes follow the shell OD (table saddle_sizes), picked from published saddle tables for a vessel three diameters long and full of water. Estimating sizes: type your own for a longer or heavier vessel or a company standard. t_wear 0 = as thick as the shell, 8 to 18 mm."
+  "note": "Horizontal-vessel saddles per Tonnage KERNEL §4: wear plate, one lengthwise web cut to the shell, base plate and cross ribs. One instance is the whole set of n_saddles. Sizes follow the shell OD (table saddle_sizes): common US standard details for a saddle on concrete up to 3657.6 mm (144 in), load-rated published sizes above. The height under the shell is 180 mm unless typed. Estimating sizes: type your own for a very long or heavy vessel or a company standard. t_wear 0 = as thick as the shell, 8 to 18 mm."
 }

@@ -3,13 +3,16 @@
 
 Usage: python -I scripts/parts/support_sizes.py     (prints the tables; generate.py puts them into the parts)
 
-Sizes are rows of the published support datasets (support.saddle, support.lug, support.leg; see
-scripts/supports.dims/SOURCE.md), picked by diameter and by the load on one support. A part's table can follow one
-input only, so the load is that of a design vessel of the class's largest OD: length 3 x OD, full of water, wall
-max(8 mm, OD/200), steel x 1.3 for heads, nozzles and fittings. A longer or heavier vessel needs its sizes typed.
+First choice is the standard-detail tables (support.saddle-pip, support.leg-pip, support.lug-pip; see
+scripts/supports.pip/SOURCE.md): saddles and legs by shell OD, lugs by the load on one lug. Outside their range the
+load-rated tables take over (support.saddle, support.leg, support.lug; scripts/supports.dims/SOURCE.md).
 
-Outside the published tables:
-Saddles above 4000 mm: the saddle of a 4337 mm vessel in a published US software report
+A part's table can follow one input only, the OD, so a load is that of a design vessel: length 3 x OD, full of water,
+wall max(8 mm, OD/200), steel x 1.3 for heads, nozzles and fittings. A longer or heavier vessel needs its sizes typed
+until the app checks the vessel's own load (scripts/supports.pip/choose.py is the rule for that).
+
+Outside every table:
+Saddles above 4040 mm: the saddle of a 4337 mm vessel in a published US software report
           (verification/support.saddle.json), with the clear height of the smaller sizes.
 Legs      above 160 kN: the smallest Sch 40 pipe that carries the load as a column with 10 % of it sideways at the
           vessel (AISC ASD, K = 2, 1500 mm); base plate for 5 MPa on concrete.
@@ -22,10 +25,14 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/supports.pip"))
+import choose  # noqa: E402
 
-OD_CLASSES = [800, 1200, 1600, 2000, 2500, 3000, 3500, 4000]     # legs and lugs: upper bounds, mm; the last also above
+OD_CLASSES = [800, 1200, 1400, 1600, 2000, 2500, 3000, 3500, 4000]     # lugs and larger legs: upper bounds, mm; the last also above
 WEAR_FIT = 8                    # mm: a saddle of cradle radius R takes a shell of OD <= 2 (R - 8 mm wear plate)
 LOAD_MARGIN = 1.05              # a design load up to 5 % over the permitted one still takes that row
+PAD_FREE = 9.525                # mm (3/8 in): no pad behind a standard lug from this shell thickness up; the limit for
+                                # stainless shells, also used for carbon steel (1/4 in there), whose material a part does not know
 MIN_PLATE = 8                   # mm: thinner lug plates are not used on vessels
 PLATES = [12, 16, 20, 25, 30, 36, 40]
 G = 9.81
@@ -62,7 +69,19 @@ def support_load_kn(od: float, n: int) -> float:
 
 def saddle_values(r: dict) -> dict:
     return {"w_s": r["baseWidthMm"], "t_p": r["webRibThkMm"], "t_base": r["baseThkMm"], "n_ribs": r["ribCount"],
-            "h_gap": r["gapUnderShellMm"], "w_wear": r["wearWidthMm"]}
+            "h_gap": r["gapUnderShellMm"], "w_wear": r["wearWidthMm"], "t_wear": 0, "w_rib": r["baseWidthMm"],
+            "t_rib": r["webRibThkMm"]}
+
+
+def pip_saddle_rows() -> list[dict]:
+    return [r for r in rows("support.saddle-pip") if r["form"] == "concrete"]
+
+
+def pip_saddle_values(r: dict) -> dict:
+    """The end ribs are as thick as the web; all ribs stand on one side of it."""
+    return {"w_s": r["baseWidthMm"], "t_p": r["webThkMm"], "t_base": r["baseThkMm"], "n_ribs": r["innerRibCount"] + 2,
+            "h_gap": choose.GAP, "w_wear": r["wearWidthMm"], "t_wear": r["wearThkMm"],
+            "w_rib": round(r["ribWidthMm"] - r["webThkMm"], 3), "t_rib": r["innerRibThkMm"] or r["webThkMm"]}
 
 
 def saddle_rows() -> list[tuple[int, dict]]:
@@ -85,15 +104,18 @@ def large_saddle() -> dict:
     tens = lambda v: round(v / 10) * 10  # noqa: E731
     return {"w_s": tens(r["B"]), "t_p": round(r["web"]), "t_base": round(r["base"]), "n_ribs": int(r["ribs"]),
             "h_gap": rows("support.saddle")[-1]["gapUnderShellMm"],
-            "w_wear": tens(r["wearW"])}
+            "w_wear": tens(r["wearW"]), "t_wear": 0, "w_rib": tens(r["B"]), "t_rib": round(r["web"])}
 
 
 def saddle_table() -> list[dict]:
-    """Plates never get thinner as the vessel grows (the published rows jump back in a few places)."""
+    """The standard details to 144 in, then the load-rated rows. Plates never get thinner as the vessel grows."""
+    standard = [(r["odMm"], pip_saddle_values(r)) for r in pip_saddle_rows()]
+    larger = [(od, saddle_values(r)) for od, r in saddle_rows() if od > standard[-1][0]] + [(None, large_saddle())]
     out, t_p, t_base = [], 0, 0
-    for od, v in [(od, saddle_values(r)) for od, r in saddle_rows()] + [(None, large_saddle())]:
+    for od, v in standard + larger:
         t_p, t_base = max(t_p, v["t_p"]), max(t_base, v["t_base"])
-        out.append((od, {**v, "t_p": t_p, "t_base": t_base}))
+        rib = v["t_rib"] if (od, v) in standard else t_p
+        out.append((od, {**v, "t_p": t_p, "t_base": t_base, "t_rib": rib}))
     return merged(out)
 
 
@@ -140,7 +162,19 @@ def leg_values(od: float) -> dict:
         a = math.ceil(max(d + 100, math.sqrt(kn * 1000 / BEARING)) / 10) * 10
         arm = (a - 0.8 * d) / 2                                                     # AISC base plate cantilever
         t = max(30, next(p for p in PLATES if p >= arm * math.sqrt(3 * kn * 1000 / a ** 2 / PLATE_BENDING)))
-    return {"n_legs": count(od), "NPS_leg": nps, "a_base": a, "t_base": t}
+    return {"n_legs": count(od), "kg_m": 0, "NPS_leg": nps, "a_base": a, "t_base": t}
+
+
+def pip_leg_values(r: dict) -> dict:
+    kg_m = next(x["kgPerM"] for x in rows("section.us") if x["designation"] == r["section"])
+    return {"n_legs": r["legCount"], "kg_m": kg_m, "NPS_leg": 0, "a_base": r["basePlateLengthMm"],
+            "t_base": r["basePlateThkMm"]}
+
+
+def leg_table() -> list[dict]:
+    """Angles and beams to 120 in, pipe legs above."""
+    standard = [(r["odMaxMm"], pip_leg_values(r)) for r in rows("support.leg-pip")]
+    return merged(standard + [(od, leg_values(od)) for od in OD_CLASSES if od > standard[-1][0]])
 
 
 # ---- lugs ------------------------------------------------------------------------------------------------------
@@ -151,11 +185,22 @@ def lug_row(od: float) -> dict:
                 and min(r["baseThkMm"], r["gussetThkMm"]) >= MIN_PLATE)
 
 
+def pip_lug_row(od: float) -> dict | None:
+    kn = support_load_kn(od, count(od))
+    return next((r for r in rows("support.lug-pip") if kn <= choose.lug_rating(r)), None)
+
+
 def lug_values(od: float) -> dict:
-    r = lug_row(od)
+    """The base plate reach is not in the standard details: it is that of the rated bracket for the same load."""
+    r, p = lug_row(od), pip_lug_row(od)
+    if p:
+        return {"n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": p["plateWidthMm"], "t_base": p["basePlateThkMm"],
+                "h_g": p["gussetHeightMm"], "w_g": p["gussetTopMm"], "h_toe": p["gussetToeMm"], "t_g": p["gussetThkMm"],
+                "l_top": p["topPlateReachMm"], "w_pad": p["padWidthMm"], "h_pad": p["padHeightMm"], "t_free": PAD_FREE}
+    toe = max(0.0, r["gussetHeightMm"] - (r["baseLengthMm"] - r["gussetTopMm"]) * math.sqrt(3))
     return {"n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": r["baseWidthMm"], "t_base": r["baseThkMm"],
-            "h_g": r["gussetHeightMm"], "w_g": r["gussetTopMm"], "t_g": r["gussetThkMm"], "w_pad": r["padWidthMm"],
-            "h_pad": r["padHeightMm"]}
+            "h_g": r["gussetHeightMm"], "w_g": r["gussetTopMm"], "h_toe": round(toe, 1), "t_g": r["gussetThkMm"],
+            "l_top": 0, "w_pad": r["padWidthMm"], "h_pad": r["padHeightMm"], "t_free": 0}
 
 
 # ---- tables ----------------------------------------------------------------------------------------------------
@@ -173,7 +218,7 @@ def merged(classes: list[tuple[float | None, dict]]) -> list[dict]:
 
 
 def sizes() -> dict:
-    return {"saddle": saddle_table(), "leg": merged([(od, leg_values(od)) for od in OD_CLASSES]),
+    return {"saddle": saddle_table(), "leg": leg_table(),
             "lug": merged([(od, lug_values(od)) for od in OD_CLASSES])}
 
 
