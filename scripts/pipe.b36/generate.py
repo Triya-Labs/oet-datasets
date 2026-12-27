@@ -10,7 +10,8 @@ least two independent sources print the same wall (within WALL_TOL_IN) and the
 same OD (within OD_TOL_IN), and agreeing sources outnumber dissenting ones.
 The printed inch text of the highest-precedence agreeing inch source is kept in
 srcValue and converted exactly (x 25.4) to mm. Single-source and conflicting
-cells are left out and listed in REVIEW.md for a human.
+cells are left out and listed in REVIEW.md for a human. Above NPS 48, where only
+one source names STD and XS, see confirm_large.
 
 The dataset stores dimensions only; mass is computed by the consumer.
 """
@@ -29,7 +30,7 @@ sys.path.insert(0, str(HERE.parent / "lib"))
 from pipenorm import parse_nps, standard_for  # noqa: E402
 
 NAME = "pipe.b36"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 VERIFIER = "script:pipe-b36-crosscheck"
 MM_PER_IN = 25.4
 WALL_TOL_IN = 0.0015   # 0.001 in rounding differences (0.187 vs 0.188) still agree
@@ -132,15 +133,44 @@ def consensus(obs: list[dict], precedence: dict[str, int]):
     return accepted, review
 
 
+def confirm_large(obs: list[dict], walls: list[dict], accepted: list[dict], review: list, precedence: dict[str, int]):
+    """Sizes above NPS 48 (B36.10M prints no schedule numbers there). A designation only one source prints is
+    kept when a second source lists that very OD and wall for the size, without naming it, and the wall is the
+    one the designation is kept with at NPS 48 (STD and XS do not change above NPS 12; XXS is not kept there, so
+    it stays out). So the dimensions have two sources, and the name one source plus the pattern."""
+    last = {a["schedule"]: a for a in accepted if a["nps"] == "48"}
+    out, left = [], []
+    for r in review:
+        nps, sched = r[0], r[1]
+        named = [o for o in obs if o["nps"] == nps and o["schedule"] == sched]
+        ref = last.get(sched)
+        hit = next((w for o in named for w in walls if w["nps"] == nps and w["source"] != o["source"]
+                    and abs(float(w["wallIn"]) - float(o["wallIn"])) <= WALL_TOL_IN
+                    and abs(float(w["odIn"]) - float(o["odIn"])) <= OD_TOL_IN), None)
+        if (parse_nps(nps) > 48 and len(named) == 1 and hit and ref
+                and abs(ref["wallIn"] - float(named[0]["wallIn"])) <= WALL_TOL_IN):
+            o = named[0]
+            agree = sorted([o["source"], hit["source"]], key=lambda s: precedence[s])
+            out.append({"nps": nps, "schedule": sched, "odIn": float(o["odText"]), "wallIn": float(o["wallText"]),
+                        "odText": o["odText"], "odSource": o["source"], "wallText": o["wallText"],
+                        "wallSource": o["source"], "agree": agree, "dissent": {},
+                        "wallOnly": hit["source"], "obs": {o["source"]: o, hit["source"]: hit}})
+        else:
+            left.append(r)
+    kept = {a["nps"] for a in out}
+    return accepted + out, [r for r in left if not (r[1] == "OD" and r[0] in kept)]
+
+
 def _sched_sort(s: str):
     order = ["5", "5S", "10", "10S", "20", "30", "STD", "40", "40S", "60", "XS", "80", "80S",
              "100", "120", "140", "160", "XXS"]
     return order.index(s) if s in order else len(order)
 
 
-def build(obs: list[dict], manifest: dict):
+def build(obs: list[dict], manifest: dict, walls: list[dict] = ()):
     precedence = {s["id"]: s["precedence"] for s in manifest["sources"]}
     accepted, review = consensus(obs, precedence)
+    accepted, review = confirm_large(obs, list(walls), accepted, review, precedence)
     accepted.sort(key=lambda a: (parse_nps(a["nps"]), _sched_sort(a["schedule"])))
     rows, ver_rows, mass_dev, combined_only = [], [], [], []
     for a in accepted:
@@ -148,6 +178,8 @@ def build(obs: list[dict], manifest: dict):
         od_txt = a["odText"] if a["odText"].endswith("mm") else f'{a["odText"]} in'
         wall_txt = a["wallText"] if a["wallText"].endswith("mm") else f'{a["wallText"]} in'
         src = f'OD {od_txt} [{a["odSource"]}]; t {wall_txt} [{a["wallSource"]}]; agree: {"+".join(a["agree"])}'
+        if a.get("wallOnly"):
+            src += f' ({a["wallOnly"]}: wall and OD, no designation)'
         rows.append([a["nps"], a["schedule"], standard_for(a["schedule"]), od_mm, wall_mm, src,
                      VERIFIER, manifest["retrieved"]])
         computed = steel_kg_per_m(od_mm, wall_mm)
@@ -256,7 +288,7 @@ def main(argv: list[str]) -> int:
     obs_path, out_path, ver_path, review_path = map(pathlib.Path, argv[1:])
     manifest = json.loads((HERE / "sources.json").read_text())
     obs = load_observations(obs_path)
-    rows, ver_rows, review, mass_dev, combined_only = build(obs, manifest)
+    rows, ver_rows, review, mass_dev, combined_only = build(obs, manifest, load_observations(HERE / "input" / "walls.csv"))
     # dissent table rows are inserted after the header written in review_md
     md = review_md(rows, review, mass_dev, obs_path.with_name("rejected.csv"), combined_only)
     dissent_lines = []

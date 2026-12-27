@@ -20,6 +20,7 @@ sources (HTML snapshots, not committed)
 
 ```
 python -I scripts/pipe.b36/extract.py <sources-dir> scripts/pipe.b36/input/observations.csv
+python -I scripts/pipe.b36/extract.py --walls <sources-dir> scripts/pipe.b36/input/walls.csv   # wermac pages only
 python -I scripts/pipe.b36/generate.py scripts/pipe.b36/input/observations.csv \
     datasets/pipe.b36.json verification/pipe.b36.json scripts/pipe.b36/REVIEW.md
 python -I scripts/run_tests.py
@@ -45,8 +46,10 @@ match; in that case record the new hash and re-run, and review the diff of `obse
 
 ## Known gaps
 
-- NPS 52 to 60 (and larger): only Wikipedia gives STD/XS/XXS designations there; wermac's B36.10 listing
-  gives those walls without a designation. Left out pending a second source or the standard.
+- NPS 52 to 72: B36.10M prints no schedule numbers there, and only Wikipedia names STD and XS. Those rows are
+  kept (since 1.1.0) because wermac lists the same OD and wall without a name, and the wall is the one STD and
+  XS have at NPS 48 (`generate.py`, `confirm_large`; `srcValue` says so). XXS above NPS 12, and NPS 68 and 72
+  STD, stay out. NPS 50, 54 and 58 are flange sizes with no pipe in these tables.
 - Single-source designations (for example Sch 5 above NPS 12 and Sch 160/XXS below NPS 1/2 from wermac)
   are left out; see REVIEW.md.
 - Historic sizes 4-1/2, 7, 9 and 11 are kept where two sources agree.

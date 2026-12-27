@@ -156,9 +156,41 @@ class GoldenRows(unittest.TestCase):
         self.check("1/2", "XXS", 21.336, 7.4676)
 
     def test_left_out_rows_stay_out(self):
-        # NPS 52-72 STD/XS/XXS appear only in Wikipedia (wermac lists those walls without a designation)
-        for key in [("60", "STD"), ("52", "XS"), ("48", "XXS"), ("1/8", "5S"), ("22", "10S")]:
+        # XXS above NPS 12 has one source at every size, so NPS 60 XXS has no pattern to follow either
+        for key in [("60", "XXS"), ("48", "XXS"), ("1/8", "5S"), ("22", "10S")]:
             self.assertIsNone(_row(self.d, *key), key)
+
+    def test_nps60_std_and_xs(self):
+        # 60 x 25.4 = 1524; 0.375 x 25.4 = 9.525; 0.500 x 25.4 = 12.7.
+        # mass STD = 0.02466 x (1524 - 9.525) x 9.525 = 355.73 kg/m; wermac prints 355.94 (from OD 1524, t 9.53)
+        r = self.check("60", "STD", 1524, 9.525)
+        self.assertAlmostEqual(generate.steel_kg_per_m(r["odMm"], r["wallMm"]), 355.7, delta=0.1)
+        self.assertIn("no designation", r["srcValue"])
+        self.check("60", "XS", 1524, 12.7)
+        self.check("52", "STD", 1320.8, 9.525)
+        self.check("56", "XS", 1422.4, 12.7)
+
+
+class LargeSizes(unittest.TestCase):
+    """confirm_large on made-up values."""
+
+    def run_rule(self, wall="0.375", listed="0.375", kept="0.375"):
+        o = {"source": "a", "nps": "60", "schedule": "STD", "odIn": "60", "wallIn": wall, "odText": "60.000",
+             "wallText": wall, "massKgPerM": "", "massText": ""}
+        w = {**o, "source": "b", "schedule": "", "wallIn": listed, "wallText": listed}
+        acc = [{"nps": "48", "schedule": "STD", "wallIn": float(kept)}]
+        rev = [("60", "OD", {"a": 60.0}), ("60", "STD", {"a": wall}, "single source")]
+        return generate.confirm_large([o], [w], acc, rev, {"a": 1, "b": 2})
+
+    def test_named_wall_listed_by_a_second_source_is_kept(self):
+        acc, rev = self.run_rule()
+        self.assertEqual([(a["nps"], a["schedule"], a["wallIn"]) for a in acc[1:]], [("60", "STD", 0.375)])
+        self.assertEqual(rev, [])
+
+    def test_wall_not_listed_or_off_the_pattern_stays_out(self):
+        for kw in ({"listed": "0.406"}, {"kept": "0.500"}):
+            acc, rev = self.run_rule(**kw)
+            self.assertEqual((len(acc), len(rev)), (1, 2), kw)
 
 
 class DatasetInvariants(unittest.TestCase):
@@ -181,7 +213,7 @@ class DatasetInvariants(unittest.TestCase):
     def test_coverage(self):
         nps = {Fraction(parse_nps(r[0])) for r in self.d["rows"]}
         self.assertEqual(min(nps), Fraction(1, 8))
-        self.assertEqual(max(nps), 48)
+        self.assertEqual(max(nps), 72)
         self.assertGreaterEqual(len(self.d["rows"]), 400)
 
     def test_wall_increases_with_schedule_number(self):

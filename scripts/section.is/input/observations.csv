@@ -786,6 +786,103 @@ is808ocr6,ISWB 500,ISWB,95.2,kg/m,95.200000,0.050000,121,page 9
 is808ocr6,ISWB 550,ISWB,112,kg/m,112.000000,0.500000,143,page 9
 is808ocr6,ISWB 600,ISWB,134,kg/m,134.000000,0.500000,170,page 9
 is808ocr6,ISWB 600 @ 145,ISWB,145,kg/m,145.000000,0.500000,185,page 9
+mehta,ISA 100X100X10,ISA equal,14.9,kg/m,14.900000,0.050000,,table 1
+mehta,ISA 100X100X10,ISA equal,14.9,kg/m,14.900000,0.050000,,table 1
+mehta,ISA 100X100X12,ISA equal,17.7,kg/m,17.700000,0.050000,,table 1
+mehta,ISA 100X100X12,ISA equal,17.7,kg/m,17.700000,0.050000,,table 1
+mehta,ISA 100X100X6,ISA equal,9.2,kg/m,9.200000,0.050000,,table 1
+mehta,ISA 100X100X8,ISA equal,12.1,kg/m,12.100000,0.050000,,table 1
+mehta,ISA 110X110X10,ISA equal,16.6,kg/m,16.600000,0.050000,,table 1
+mehta,ISA 110X110X12,ISA equal,19.7,kg/m,19.700000,0.050000,,table 1
+mehta,ISA 130X130X10,ISA equal,19.7,kg/m,19.700000,0.050000,,table 1
+mehta,ISA 130X130X12,ISA equal,23.5,kg/m,23.500000,0.050000,,table 1
+mehta,ISA 150X150X12,ISA equal,27.3,kg/m,27.300000,0.050000,,table 1
+mehta,ISA 150X150X16,ISA equal,35.8,kg/m,35.800000,0.050000,,table 1
+mehta,ISA 150X150X16,ISA equal,35.8,kg/m,35.800000,0.050000,,table 1
+mehta,ISA 150X150X20,ISA equal,44.1,kg/m,44.100000,0.050000,,table 1
+mehta,ISA 150X150X20,ISA equal,44.1,kg/m,44.100000,0.050000,,table 1
+mehta,ISA 50X50X5,ISA equal,3.8,kg/m,3.800000,0.050000,,table 1
+mehta,ISA 50X50X6,ISA equal,4.5,kg/m,4.500000,0.050000,,table 1
+mehta,ISA 60X60X5,ISA equal,4.5,kg/m,4.500000,0.050000,,table 1
+mehta,ISA 60X60X6,ISA equal,5.4,kg/m,5.400000,0.050000,,table 1
+mehta,ISA 60X60X8,ISA equal,7.0,kg/m,7.000000,0.050000,,table 1
+mehta,ISA 65X65X10,ISA equal,9.4,kg/m,9.400000,0.050000,,table 1
+mehta,ISA 65X65X10,ISA equal,9.4,kg/m,9.400000,0.050000,,table 1
+mehta,ISA 65X65X5,ISA equal,4.9,kg/m,4.900000,0.050000,,table 1
+mehta,ISA 65X65X6,ISA equal,5.8,kg/m,5.800000,0.050000,,table 1
+mehta,ISA 65X65X6,ISA equal,5.8,kg/m,5.800000,0.050000,,table 1
+mehta,ISA 65X65X8,ISA equal,7.7,kg/m,7.700000,0.050000,,table 1
+mehta,ISA 65X65X8,ISA equal,7.7,kg/m,7.700000,0.050000,,table 1
+mehta,ISA 70X70X5,ISA equal,5.3,kg/m,5.300000,0.050000,,table 1
+mehta,ISA 70X70X6,ISA equal,6.3,kg/m,6.300000,0.050000,,table 1
+mehta,ISA 75X75X10,ISA equal,11.0,kg/m,11.000000,0.050000,,table 1
+mehta,ISA 75X75X10,ISA equal,11.0,kg/m,11.000000,0.050000,,table 1
+mehta,ISA 75X75X5,ISA equal,5.7,kg/m,5.700000,0.050000,,table 1
+mehta,ISA 75X75X6,ISA equal,6.8,kg/m,6.800000,0.050000,,table 1
+mehta,ISA 75X75X6,ISA equal,6.8,kg/m,6.800000,0.050000,,table 1
+mehta,ISA 75X75X8,ISA equal,8.9,kg/m,8.900000,0.050000,,table 1
+mehta,ISA 75X75X8,ISA equal,8.9,kg/m,8.900000,0.050000,,table 1
+mehta,ISA 80X80X10,ISA equal,11.8,kg/m,11.800000,0.050000,,table 1
+mehta,ISA 80X80X6,ISA equal,7.3,kg/m,7.300000,0.050000,,table 1
+mehta,ISA 80X80X8,ISA equal,9.6,kg/m,9.600000,0.050000,,table 1
+mehta,ISA 90X90X10,ISA equal,13.4,kg/m,13.400000,0.050000,,table 1
+mehta,ISA 90X90X10,ISA equal,13.4,kg/m,13.400000,0.050000,,table 1
+mehta,ISA 90X90X12,ISA equal,15.8,kg/m,15.800000,0.050000,,table 1
+mehta,ISA 90X90X6,ISA equal,8.2,kg/m,8.200000,0.050000,,table 1
+mehta,ISA 90X90X6,ISA equal,8.2,kg/m,8.200000,0.050000,,table 1
+mehta,ISA 90X90X8,ISA equal,10.8,kg/m,10.800000,0.050000,,table 1
+mehta,ISA 90X90X8,ISA equal,10.8,kg/m,10.800000,0.050000,,table 1
+mehta,ISA 125X75X10,ISA unequal,14.9,kg/m,14.900000,0.050000,,table 1
+mehta,ISA 125X75X8,ISA unequal,12.1,kg/m,12.100000,0.050000,,table 1
+mehta,ISA 150X115X10,ISA unequal,20.1,kg/m,20.100000,0.050000,,table 1
+mehta,ISA 150X115X12,ISA unequal,24.0,kg/m,24.000000,0.050000,,table 1
+mehta,ISMB 125,ISMB,13.3,kg/m,13.300000,0.050000,,table 0
+mehta,ISMB 150,ISMB,15,kg/m,15.000000,0.500000,,table 0
+mehta,ISMB 200,ISMB,24.2,kg/m,24.200000,0.050000,,table 0
+mehta,ISMB 250,ISMB,37.3,kg/m,37.300000,0.050000,,table 0
+mehta,ISMB 300,ISMB,46,kg/m,46.000000,0.500000,,table 0
+mehta,ISMB 350,ISMB,52.4,kg/m,52.400000,0.050000,,table 0
+mehta,ISMB 400,ISMB,61.5,kg/m,61.500000,0.050000,,table 0
+mehta,ISMB 450,ISMB,72.4,kg/m,72.400000,0.050000,,table 0
+mehta,ISMB 500,ISMB,86.9,kg/m,86.900000,0.050000,,table 0
+mehta,ISMB 600,ISMB,123,kg/m,123.000000,0.500000,,table 0
+mehta,ISMC 100,ISMC,9.56,kg/m,9.560000,0.005000,,table 1
+mehta,ISMC 100,ISMC,9.56,kg/m,9.560000,0.005000,,table 1
+mehta,ISMC 125,ISMC,13.10,kg/m,13.100000,0.005000,,table 1
+mehta,ISMC 125,ISMC,13.1,kg/m,13.100000,0.050000,,table 1
+mehta,ISMC 125 @ 13.7,ISMC,13.70,kg/m,13.700000,0.005000,,table 1
+mehta,ISMC 150,ISMC,16.80,kg/m,16.800000,0.005000,,table 1
+mehta,ISMC 150 @ 17.7,ISMC,17.70,kg/m,17.700000,0.005000,,table 1
+mehta,ISMC 175,ISMC,19.60,kg/m,19.600000,0.005000,,table 1
+mehta,ISMC 200,ISMC,22.30,kg/m,22.300000,0.005000,,table 1
+mehta,ISMC 200 @ 24.3,ISMC,24.30,kg/m,24.300000,0.005000,,table 1
+mehta,ISMC 250 @ 34.2,ISMC,34.2,kg/m,34.200000,0.050000,,table 1
+mehta,ISMC 250 @ 34.2,ISMC,34.2,kg/m,34.200000,0.050000,,table 1
+mehta,ISMC 300,ISMC,36.3,kg/m,36.300000,0.050000,,table 1
+mehta,ISMC 300,ISMC,36.3,kg/m,36.300000,0.050000,,table 1
+mehta,ISMC 400,ISMC,50.1,kg/m,50.100000,0.050000,,table 1
+mehta,ISMC 75,ISMC,7.14,kg/m,7.140000,0.005000,,table 1
+mehta,ISMC 75,ISMC,7.14,kg/m,7.140000,0.005000,,table 1
+sandeep,ISMC 100,ISMC,9.56,kg/m,9.560000,0.005000,,table 9
+sandeep,ISMC 125,ISMC,13.1,kg/m,13.100000,0.050000,,table 9
+sandeep,ISMC 125 @ 13.7,ISMC,13.7,kg/m,13.700000,0.050000,,table 9
+sandeep,ISMC 150,ISMC,16.8,kg/m,16.800000,0.050000,,table 9
+sandeep,ISMC 150 @ 17.7,ISMC,17.7,kg/m,17.700000,0.050000,,table 9
+sandeep,ISMC 175,ISMC,19.6,kg/m,19.600000,0.050000,,table 9
+sandeep,ISMC 200,ISMC,22.3,kg/m,22.300000,0.050000,,table 9
+sandeep,ISMC 200 @ 24.3,ISMC,24.3,kg/m,24.300000,0.050000,,table 9
+sandeep,ISMC 250,ISMC,30.6,kg/m,30.600000,0.050000,,table 8
+sandeep,ISMC 250 @ 34.2,ISMC,34.2,kg/m,34.200000,0.050000,,table 8
+sandeep,ISMC 250 @ 34.2,ISMC,34.2,kg/m,34.200000,0.050000,,table 9
+sandeep,ISMC 250 @ 38.1,ISMC,38.1,kg/m,38.100000,0.050000,,table 8
+sandeep,ISMC 250 @ 38.1,ISMC,38.1,kg/m,38.100000,0.050000,,table 8
+sandeep,ISMC 300,ISMC,36.3,kg/m,36.300000,0.050000,,table 8
+sandeep,ISMC 300,ISMC,36.3,kg/m,36.300000,0.050000,,table 9
+sandeep,ISMC 300 @ 41.5,ISMC,41.5,kg/m,41.500000,0.050000,,table 8
+sandeep,ISMC 300 @ 46.2,ISMC,46.2,kg/m,46.200000,0.050000,,table 8
+sandeep,ISMC 400,ISMC,50.1,kg/m,50.100000,0.050000,,table 8
+sandeep,ISMC 400,ISMC,50.1,kg/m,50.100000,0.050000,,table 9
+sandeep,ISMC 75,ISMC,7.14,kg/m,7.140000,0.005000,,table 9
 sp6,ISA 130X130X10,ISA equal,19.7,kg/m,19.700000,0.050000,25.06,page 23
 sp6,ISA 130X130X12,ISA equal,23.4,kg/m,23.400000,0.050000,29.82,page 23
 sp6,ISA 130X130X8,ISA equal,15.9,kg/m,15.900000,0.050000,20.22,page 23

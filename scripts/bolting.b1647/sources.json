@@ -1,0 +1,125 @@
+{
+  "dataset": "bolting.b1647",
+  "retrieved": "2026-12-27",
+  "note": "Snapshots are not redistributed. Download each URL to <sources-dir>/<file>; extract.py refuses a file whose sha256 differs. Heavy hex nut dimensions come from scripts/bolting.b165 (its committed observations).",
+  "sources": [
+    {
+      "id": "texasflange",
+      "precedence": 1,
+      "title": "Texas Flange, 'ANSI B16.47 Series A / Series B Flanges' (one page per class: number and diameter of holes, bolt length for one weld neck bolted to one blind; note 2: bolt diameter is 1/8 in less than the hole)",
+      "license": "Public web pages; dimensional facts extracted with attribution",
+      "files": [
+        {
+          "file": "tf-a-150.html",
+          "series": "A",
+          "cls": 150,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-a-flanges/class-150-ser-a/",
+          "sha256": "cd5dd8bcdc54a95e951bf5a30c2f643124d3a89878da0d56a9cf7a5ef94698f2"
+        },
+        {
+          "file": "tf-a-300.html",
+          "series": "A",
+          "cls": 300,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-a-flanges/class-300-ser-a/",
+          "sha256": "2062a820aa4c0a23d8781f5b180e31ca38a4705c8a97e55d48c37d2c093d90c9"
+        },
+        {
+          "file": "tf-a-400.html",
+          "series": "A",
+          "cls": 400,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-a-flanges/class-400-ser-a/",
+          "sha256": "a8b93f7b7121931aa4f6ecd651dfb5985d28061ad163155bdee0e5486b2decbd"
+        },
+        {
+          "file": "tf-a-600.html",
+          "series": "A",
+          "cls": 600,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-a-flanges/class-600-ser-a/",
+          "sha256": "3844f6cb6eda51d5784b6f5b643e228631e97300644c8a2197e6a439b9a80c19"
+        },
+        {
+          "file": "tf-a-900.html",
+          "series": "A",
+          "cls": 900,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-a-flanges/class-900-ser-a/",
+          "sha256": "00a1bf5abd4bc6092a363794d85e218159f7009a31d9d92a0b5c6fa9c0172b7b"
+        },
+        {
+          "file": "tf-b-75.html",
+          "series": "B",
+          "cls": 75,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-b-flanges/class-75-ser-b/",
+          "sha256": "b928d856303f798f4f0ca0a0a3d36f5b9ff30d1e81284ae40320161fc3d45ea0"
+        },
+        {
+          "file": "tf-b-150.html",
+          "series": "B",
+          "cls": 150,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-b-flanges/class-150-ser-b/",
+          "sha256": "ad6083e5e3f787440fc7476847cec1c44bf1613da596262c4960aefd8da64cb5"
+        },
+        {
+          "file": "tf-b-300.html",
+          "series": "B",
+          "cls": 300,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-b-flanges/class-300-ser-b/",
+          "sha256": "927e6134007d3a9f3ffda95055b359f865f9e1a2d33d7da2f920ca5a480c4978"
+        },
+        {
+          "file": "tf-b-400.html",
+          "series": "B",
+          "cls": 400,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-b-flanges/class-400-ser-b/",
+          "sha256": "1ada1e2d653bf80a5ab0e33a28f22249eb727f2f24022c01594a5d9f2a7a7608"
+        },
+        {
+          "file": "tf-b-600.html",
+          "series": "B",
+          "cls": 600,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-b-flanges/class-600-ser-b/",
+          "sha256": "482ac8d0ce7dc7c0ca812d8cd294f860acd738b5c988bcf053f0be612a1e2ce5"
+        },
+        {
+          "file": "tf-b-900.html",
+          "series": "B",
+          "cls": 900,
+          "url": "https://texasflange.com/products/flange-dims-weights/ansi-b16-47-series-b-flanges/class-900-ser-b/",
+          "sha256": "c88380e056d2fcb137209bf1563e462b670f2636a41c9f629887baf47f842059"
+        }
+      ]
+    },
+    {
+      "id": "wermac",
+      "precedence": 2,
+      "title": "Werner Sölken, wermac.org 'Dimensions of stud bolts for RF flanges ASME B16.47 Series A / Series B' (count, diameter, length in mm, classes 150-900)",
+      "license": "Public web pages; dimensional facts extracted with attribution",
+      "files": [
+        {
+          "file": "wermac-b1647a.html",
+          "series": "A",
+          "url": "https://www.wermac.org/bolts/dims_studs_b16-47a_150_900.html",
+          "sha256": "9dcf299b72e0c9ce4806d5b70b207bbb15e4799b7c5ca669d769150b92204537"
+        },
+        {
+          "file": "wermac-b1647b.html",
+          "series": "B",
+          "url": "https://www.wermac.org/bolts/dims_studs_b16-47b_150_900.html",
+          "sha256": "a1e1398c869fa1b8b0631faf529ef52fc87ab8b911ba0bc7bf092dd51812da08"
+        }
+      ]
+    },
+    {
+      "id": "usafastener",
+      "precedence": 3,
+      "title": "USA Fastener (MW Components), 'Bolt Reference Charts for ASME B16.47 Series A / Series B Flanges' (count, bolt diameter, stud length)",
+      "license": "Public PDF; dimensional facts extracted with attribution",
+      "files": [
+        {
+          "file": "usafastener-flange-charts.pdf",
+          "url": "https://info.mwcomponents.com/hubfs/PDFs/MW-COMPONENTS/MWC-Product-Resources-and-Technical-Data-PDFs/USA_Fastener_ASME_B16.5_Flange_Charts.pdf",
+          "sha256": "939dc3f80c879cc1ff7f070e9207e65793bcbb232746c58799dafc43bfdce562"
+        }
+      ]
+    }
+  ]
+}

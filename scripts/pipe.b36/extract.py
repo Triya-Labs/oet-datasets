@@ -2,6 +2,7 @@
 """Extract pipe OD / wall observations from the pinned source snapshots.
 
 Usage:  python -I scripts/pipe.b36/extract.py <sources-dir> <observations.csv>
+        python -I scripts/pipe.b36/extract.py --walls <sources-dir> scripts/pipe.b36/input/walls.csv
 
 <sources-dir> holds the files listed in scripts/pipe.b36/sources.json (download
 them once; see SOURCE.md). Every file's sha256 is checked before parsing.
@@ -129,6 +130,26 @@ def parse_wermac(html: str, sid: str):
     return out, rejected
 
 
+def parse_wermac_walls(html: str, sid: str):
+    """The walls wermac lists above NPS 48, where its table prints no schedule designation at all. generate.py
+    uses them only to confirm the OD and wall of a designation another source prints there."""
+    out = []
+    for ti, g in enumerate(read_tables(html)):
+        if not g or len(g[0]) < 6 or not g[0][0].startswith("NPS") or g[0][2] != "SCH":
+            continue
+        for ri, r in enumerate(g[1:], start=1):
+            nps = parse_nps(r[0])
+            if nps is None or nps <= 48 or parse_schedules(r[1]) or parse_schedules(r[2]):
+                continue
+            od_text, wt = first_number_text(r[3]), first_number_text(r[4])
+            m = re.search(r"\(([\d.]+)\)", r[5])
+            if not od_text or not wt or not _plausible(float(od_text), float(wt)):
+                continue
+            out.append(_obs(sid, nps, "", float(od_text), float(wt), od_text, wt, f"table {ti}, row {ri}",
+                            float(m.group(1)) if m else None, f"{m.group(1)} kg/m" if m else ""))
+    return out
+
+
 def parse_tubingchina(html: str, sid: str):
     out, rejected = [], []
     for ti, g in enumerate(read_tables(html)):
@@ -191,7 +212,32 @@ PARSERS = {
 }
 
 
+def write_csv(path, rows) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
+def main_walls(src_dir: pathlib.Path, out_path: pathlib.Path) -> int:
+    """--walls: the undesignated walls above NPS 48, from the pinned wermac pages only."""
+    manifest = json.loads((HERE / "sources.json").read_text())
+    rows = {}
+    for fd in next(s for s in manifest["sources"] if s["id"] == "wermac")["files"]:
+        f = src_dir / fd["file"]
+        if sha256_file(f) != fd["sha256"]:
+            raise SystemExit(f"{f}: sha256 differs from sources.json")
+        for r in parse_wermac_walls(f.read_text(encoding="utf-8", errors="replace"), "wermac"):
+            rows.setdefault((r["nps"], r["wallIn"]), r)
+    out = sorted(rows.values(), key=lambda r: (float(parse_nps(r["nps"])), float(r["wallIn"])))
+    write_csv(out_path, out)
+    print(f"wrote {len(out)} walls to {out_path}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 4 and argv[1] == "--walls":
+        return main_walls(pathlib.Path(argv[2]), pathlib.Path(argv[3]))
     if len(argv) != 3:
         print(__doc__)
         return 2
@@ -219,10 +265,7 @@ def main(argv: list[str]) -> int:
             unique.append(r)
     rows = sorted(unique, key=lambda r: (r["source"], float(parse_nps(r["nps"])), r["schedule"], r["where"]))
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with out_path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
+    write_csv(out_path, rows)
     rej_path = out_path.with_name("rejected.csv")
     with rej_path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh, lineterminator="\n")

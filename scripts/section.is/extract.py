@@ -8,7 +8,9 @@ Readings (scripts/section.is/sources.json):
 - is808ocr  the same scan re-read by RapidOCR (scripts/section.is/ocr.py, run once; its lines are committed
             as input/is808-ocr.txt, so this script needs only pdfplumber);
 - sp6       SP 6(1):1964 (ISI handbook, the previous edition's tables), text layer. Comparison only:
-            generate.py does not count it towards a kept value.
+            generate.py never takes a value from it.
+- sandeep   a steel supplier's channel table that names IS 808:1989 (HTML);
+- mehta     a steel supplier's table of SAIL sections: beams, channels and angles (HTML).
 
 Common OCR confusions in numbers are repaired by rule (I/l -> 1, O -> 0, S -> 5, apostrophes and other
 marks -> decimal point; a decimal point the OCR dropped from an integer is restored only when exactly one
@@ -29,7 +31,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "lib"))
 from sections import is_designation, observation  # noqa: E402
 from htmltables import sha256_file  # noqa: E402
-from sectionsrc import checked_files, pdf_lines, write_obs  # noqa: E402
+from sectionsrc import checked_files, html_tables, pdf_lines, write_obs  # noqa: E402
 
 # 0-based page ranges of the section tables.
 IS808_BEAMS = range(7, 12)      # Tables 2.1-4.2: MB, JB, LB, WB, SC, HB, MC, JC, LC, MCP
@@ -271,6 +273,81 @@ def angles_sp6(lines) -> list[dict]:
     return out
 
 
+# ---- steel suppliers' tables (clean HTML numbers, no OCR repair)
+
+def _mass_text(t: str) -> str | None:
+    t = re.sub(r"\s+", "", t)  # '20 .1' -> '20.1'
+    return t if re.fullmatch(r"\d+(?:\.\d+)?", t) else None
+
+
+def _supplier(source: str, label: str, mass_text: str, where: str) -> list[dict]:
+    d = is_designation(label)
+    o = d and observation(source, d[0], d[1], mass_text, "kg/m", where)
+    return [o] if o else []
+
+
+def channel_label(depth: str, width: str, mass_text: str) -> str:
+    """IS 808 rolls the base channels with flange widths in whole 5 mm (50, 75, 80, 90); a width between
+    (66, 76, 82) is the same size rolled heavier, labelled by its mass like the starred rows."""
+    heavier = re.sub(r"(\.\d*?)0+$", r"\1", mass_text).rstrip(".")  # '13.70' and '13.7' are one label
+    return f"ISMC {depth}" + ("" if int(width) % 5 == 0 else f" @ {heavier}")
+
+
+def supplier_channels(source: str, table: list[list[str]], where: str) -> list[dict]:
+    """Rows '100 x 50 x 5 | 9.56' (depth, flange, web) under a 'Channels' heading, and 'ISMC 250 X 80 X 30.6'."""
+    out, section = [], ""
+    for r in table:
+        for i, c in enumerate(r):
+            m = re.fullmatch(r"ISMC (\d+) X (\d+) X ([\d.]+)", c.strip())
+            if m:
+                out += _supplier(source, channel_label(m[1], m[2], m[3]), m[3], where)
+        if re.match(r"[A-Z][a-z]", r[0].strip()):
+            section = r[0].strip()
+        if section != "Channels" or len(r) < 3:
+            continue
+        m, kg = re.fullmatch(r"(\d+) x (\d+) x [\d.]+", r[1].strip()), _mass_text(r[2])
+        if m and kg:
+            out += _supplier(source, channel_label(m[1], m[2], kg), kg, where)
+    return out
+
+
+def supplier_beams(source: str, table: list[list[str]], where: str) -> list[dict]:
+    """Rows '4 | ISMB 250 | 250 X 125 | 37.3'."""
+    out = []
+    for r in table:
+        if len(r) >= 4 and re.fullmatch(r"ISMB \d+", r[1].strip()) and _mass_text(r[3]):
+            out += _supplier(source, r[1], _mass_text(r[3]), where)
+    return out
+
+
+def supplier_angles(source: str, table: list[list[str]], where: str) -> list[dict]:
+    """Rows '65 x 65 x 6/8/10 | 5.8/7.7/9.4' under an 'Angles' heading: thicknesses and masses in step. A mass
+    that does not fit the legs and thickness (area = mass / 0.785) is dropped."""
+    out, section = [], ""
+    for r in table:
+        if re.match(r"[A-Z][a-z]", r[0].strip()):
+            section = r[0].strip()
+        m = len(r) >= 3 and re.fullmatch(r"(\d+) x (\d+) x ([\d/ ]+)\*?", r[1].strip())
+        if not m or not section.endswith("Angles"):
+            continue
+        ts, kgs = [x.strip() for x in m[3].split("/")], [_mass_text(x) for x in r[2].split("/")]
+        if len(ts) != len(kgs):
+            continue
+        for t, kg in zip(ts, kgs):
+            if kg and _legs_ok(m[1], m[2]) and _angle_ok(m[1], m[2], t, str(float(kg) / 0.785)):
+                out += _supplier(source, f"ISA {m[1]}X{m[2]}X{t}", kg, where)
+    return out
+
+
+def suppliers(source: str, tables) -> list[dict]:
+    out = []
+    for i, t in enumerate(tables):
+        if t:
+            where = f"table {i}"
+            out += supplier_channels(source, t, where) + supplier_beams(source, t, where) + supplier_angles(source, t, where)
+    return out
+
+
 def committed_lines(path, pages):
     """(page, text) from input/is808-ocr.txt ('page<TAB>text', '#' comment lines)."""
     for raw in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
@@ -301,6 +378,10 @@ def main(argv):
     obs = []
     for name, lines_of in readings:
         got = read_is808(name, lines_of)
+        print(f"{name}: {len(got)} observations")
+        obs += got
+    for name in ("sandeep", "mehta"):
+        got = suppliers(name, html_tables(files[name][0]))
         print(f"{name}: {len(got)} observations")
         obs += got
     got = beams("sp6", pdf_lines(sp6, SP6_BEAMS)) + angles_sp6(pdf_lines(sp6, SP6_ANGLES))
