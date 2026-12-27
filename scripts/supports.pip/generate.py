@@ -50,8 +50,8 @@ def same(what, a, b, fields):
         raise SystemExit(f"{what}: sheets disagree {diff}")
 
 
-def dataset(name, title, note, columns, rows):
-    return {"name": name, "version": VERSION, "kind": "transcribed", "source": f"{title}: PIP VEFV1100, October 2017",
+def dataset(name, title, note, columns, rows, version=VERSION):
+    return {"name": name, "version": version, "kind": "transcribed", "source": f"{title}: PIP VEFV1100, October 2017",
             "sourceUrl": SOURCE_URL, "sourceRevision": "sha256 in scripts/supports.pip/extract.py", "license": LICENSE,
             "units": {"length": "mm", "odIn": "in", "boltIn": "in"}, "note": f"{note} {STARTING}",
             "columns": columns + ["srcValue", "verifiedBy", "verifiedOn"], "rows": rows}
@@ -106,20 +106,19 @@ def legs(t, lab):
         extra = lab[form]
         for r in t[form]:
             ods = [int(x) for x in re.findall(r'(\d+)"', r["od"])]
-            size = r["section"].replace('"', "").replace(" ANOLE", "").replace(" ", "")
+            size = r["section"].replace('"', "").replace(" ANGLE", "").replace(" ", "")
             if form == "angle-leg":
                 designation = "L" + size
                 p = [mm(x) for x in r["plate"].split(" X ")]
                 printed, by = src(r), AGREE
             else:
                 designation = size
-                side = extra["plateW6" if size.startswith("W6") else "plateW8"].split(" ")[0]
+                side = extra["plateW6" if size.startswith("W6") else "plateW8"].split('"')[0]
                 p = [mm(side), mm(side), mm(extra["plateThk"].split(" ")[0])]
                 printed = f"od {r['od']}, section {r['section']}, legs {r['legs']}, plate {side}\" square x {extra['plateThk']}"
                 by = ONE
             lap = extra["lap"].replace("'", "")
             lap = f"{lap[0]}'-{lap[2:]}" if "-" in lap else lap                      # 1'- 0" (the foot mark is drawn apart)
-            printed = printed.replace("ANOLE", "ANGLE").replace("(MIN')", "(MIN.)")
             rows.append([f"{form[:-4]}|{ods[0]}", form[:-4], ods[0], ods[-1], mm(f"{ods[-1]}"), number(r["legs"]),
                          designation, p[0], p[1], p[2], mm(lap), inch(r["bolt"]), printed, by, READ_ON])
     cols = ["key", "form", "odFromIn", "odToIn", "odMaxMm", "legCount", "section", "basePlateLengthMm",
@@ -151,7 +150,7 @@ def lugs(lab):
             "bolt + boltToEdgeMm. A pad padWidthMm x padHeightMm is needed on carbon steel shells under 1/4 in and "
             "stainless under 3/8 in. The source has no load or vessel size for either; scripts/supports.pip/choose.py "
             "takes them by load.")
-    return dataset("support.lug-pip", "Support lugs with top plate, types A and B", note, cols, rows)
+    return dataset("support.lug-pip", "Support lugs with top plate, types A and B", note, cols, rows, "1.0.1")
 
 
 def chairs(t):

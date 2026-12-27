@@ -2,7 +2,7 @@
 
 The drawing lettering is a single-line CAD font: every character is one or a few polylines, the same shape each time.
 Strokes that touch are joined into a character and matched to the outlines in glyphs.json (the font's characters,
-scaled to height 1). A character that fits no outline within MATCH raises, so nothing is ever guessed.
+scaled to height 1). A character that fits no outline raises, so nothing is guessed.
 """
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ import math
 import pathlib
 
 GLYPHS = pathlib.Path(__file__).with_name("glyphs.json")
-MATCH = 0.075     # mean distance to the outline, in character heights
+EXACT = 0.016     # mean distance to the outline, in character heights: the same shape up to the rounding in the PDF
+MATCH = 0.031     # the furthest that is still accepted, for a character with no near rival
 LINE = 8.4        # pt: longer strokes are table rules and drawing lines, not lettering
 STEP = 0.06
 
@@ -25,13 +26,14 @@ def touch(a, b, gap=0.25):
     return a[0] <= b[2] + gap and b[0] <= a[2] + gap and a[1] <= b[3] + gap and b[1] <= a[3] + gap
 
 
-def dots(strokes):
-    """Points along the strokes, moved to the origin and scaled so that the larger side is 1."""
+def dots(strokes, squeeze=1.0):
+    """Points along the strokes, moved to the origin and scaled so that the larger side is 1.
+    squeeze narrows the shape, for lettering the draughtsman condensed to fit a cell."""
     x0, y0, x1, y1 = bbox([p for s in strokes for p in s])
     k = 1 / max(x1 - x0, y1 - y0, 0.1)
     out = []
     for s in strokes:
-        pts = [((x - x0) * k, (y - y0) * k) for x, y in s]
+        pts = [((x - x0) * k * squeeze, (y - y0) * k) for x, y in s]
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             n = max(1, math.ceil(math.dist((ax, ay), (bx, by)) / STEP))
             out += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
@@ -46,15 +48,22 @@ def distance(a, b):
 
 
 class Reader:
-    """Lettering of one page. turned=True reads text that runs up the page (positions are then (-y, x))."""
+    """Lettering of one page. turned is the angle of the text in degrees, anticlockwise; True is 90, text that runs up
+    the page (positions are then (-y, x)). For lettering on an isometric view it is the matrix that straightens it."""
 
-    def __init__(self, page, turned=False):
+    def __init__(self, page, turned=False, line=LINE):
         self.long, self.short = [], []
-        for c in list(page.curves) + list(page.lines):
-            pts = [(-y, x) if turned else (x, y) for x, y in c["pts"]]
-            b = bbox(pts)
-            (self.short if max(b[2] - b[0], b[3] - b[1]) < LINE else self.long).append((b, pts))
-        self.glyphs = [(ch, dots(s)) for ch, s in json.loads(GLYPHS.read_text())] if GLYPHS.exists() else []
+        if not isinstance(turned, tuple):
+            a = math.radians(90 if turned is True else turned)
+            cos, sin = round(math.cos(a), 9), round(math.sin(a), 9)
+            turned = (cos, -sin, sin, cos)
+        a, b, c, d = turned
+        for shape in list(page.curves) + list(page.lines):
+            pts = [(a * x + b * y, c * x + d * y) for x, y in shape["pts"]]
+            box = bbox(pts)
+            (self.short if max(box[2] - box[0], box[3] - box[1]) < line else self.long).append((box, pts))
+        self.outlines = json.loads(GLYPHS.read_text(encoding="utf-8"))
+        self.glyphs = [(ch, dots(s)) for ch, s in self.outlines]
         self.cache = {}
 
     def rules(self):
@@ -94,18 +103,33 @@ class Reader:
             return "-"
         if len(strokes) == 1 and len(strokes[0]) == 2 and w > 2 and h > 5.5:
             return "/"
-        if w < 1 and h < 2:
+        if max(w, h) < 3.4:
             return "'"
         key = tuple(sorted(tuple((round(x - box[0], 1), round(y - box[1], 1)) for x, y in s) for s in strokes))
         if key not in self.cache:
-            mine = dots(strokes)
-            size = bbox(mine)[2:]
-            near = [(ch, d) for ch, d in self.glyphs if math.dist(size, bbox(d)[2:]) < 0.12]
-            self.cache[key] = min(((distance(mine, d), ch) for ch, d in near), default=(9.0, "nothing"))
+            self.cache[key] = self.nearest(strokes, w / h if h else 9)
         d, ch = self.cache[key]
         if d > MATCH:
             raise ValueError(f"unknown character at {box}: nearest {ch!r} at {d:.3f}")
         return ch
+
+    def nearest(self, strokes, slim):
+        """(distance, character). An outline is also tried condensed to the width of the letter. A fair match counts
+        only when every other character is at least twice as far away."""
+        mine, best = dots(strokes), {}
+        size = bbox(mine)[2:]
+        for (ch, d), (_, s) in zip(self.glyphs, self.outlines):
+            if len(s) != len(strokes):
+                continue
+            tries = [d] if math.dist(size, bbox(d)[2:]) < 0.12 else []
+            x0, y0, x1, y1 = bbox([p for t in s for p in t])
+            if x1 - x0 > 0.3 and y1 - y0 > 0.99 and 0.5 < slim / (x1 - x0) < 1:
+                tries.append(dots(s, slim / (x1 - x0)))
+            for t in tries:
+                best[ch] = min(best.get(ch, 9.0), distance(mine, t))
+        ranked = sorted((d, ch) for ch, d in best.items()) + [(9.0, "nothing")] * 2
+        (d, ch), (rival, _) = ranked[:2]
+        return (d if d <= EXACT or rival >= 2 * d else 9.0), ch
 
     def text(self, box):
         """The lettering inside box; lines joined with a space, two inch ticks written as one \"."""
@@ -123,19 +147,30 @@ class Reader:
 
     @staticmethod
     def lines(chars, split=None):
-        lines = []
+        lines, small = [], []
         for b, ch in sorted(chars, key=lambda t: (t[0][1], t[0][0])):
             mid = (b[1] + b[3]) / 2
             row = next((r for r in lines if r[0] <= mid <= r[1]), None)
-            if row is None and ch not in "-'":
+            if ch in "-'":
+                small.append((b, ch))
+            elif row is None:
                 lines.append([b[1], b[3], [(b, ch)]])
-            elif row is not None:
-                row[2].append((b, ch))
             else:
-                lines.append([mid - 4, mid + 4, [(b, ch)]])
+                row[2].append((b, ch))
+        letters = [(b, r) for r in lines for b, _ in r[2]]
+        for b, ch in small:                             # a tick or dash belongs to the line of the letter next to it
+            beside = [(max(a[0] - b[2], b[0] - a[2]), i) for i, (a, r) in enumerate(letters)
+                      if r[0] - 1.5 <= (b[1] + b[3]) / 2 <= r[1] + 1.5]
+            if beside:
+                letters[min(beside)[1]][1][2].append((b, ch))
+            else:
+                lines.append([b[1] - 4, b[3] + 4, [(b, ch)]])
+                letters.append((b, lines[-1]))
         out = []
         for _, _, row in lines:
             row.sort(key=lambda t: t[0][0])
+            low = (min(b[1] for b, _ in row) + 2 * max(b[3] for b, _ in row)) / 3       # a tick down there is a full stop
+            row = [(b, "." if ch == "'" and (b[1] + b[3]) / 2 > low else ch) for b, ch in row]
             tall = max(b[3] - b[1] for b, _ in row)
             s, last, box = "", None, None
             for b, ch in row:

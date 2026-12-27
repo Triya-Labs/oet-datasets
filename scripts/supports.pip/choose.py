@@ -148,6 +148,39 @@ def chair(skirt_id, max_kn, min_kn, form=None):
                     "why": f"{base['boltCount']} anchor bolts of {row['boltIn']} in for the overturning load"}
 
 
+# ---- attachments -------------------------------------------------------------------------------------------------
+
+def full_pipe_kg_per_m(od, wall):
+    """Steel pipe full of water; mm in."""
+    bore = od - 2 * wall
+    return math.pi / 4 * ((od ** 2 - bore ** 2) * 7850 + bore ** 2 * 1000) / 1e6
+
+
+def pipe_support(nps, schedule, length_m, arm_mm):
+    """Lightest bracket for length_m of the pipe full of water, arm_mm from shell to pipe. None: design it (20 in up)."""
+    pipe = next(r for r in table("pipe.b36") if (r["nps"], r["schedule"]) == (nps, schedule))
+    load = full_pipe_kg_per_m(pipe["odMm"], pipe["wallMm"]) * length_m * G / 1000
+    fit = [r for r in table("attach.pipe-support-pip") if r["nps"] == nps and r["armMm"] >= arm_mm
+           and (r["loadKn"] is None or r["loadKn"] >= load)]
+    row = min(fit, key=lambda r: (r["armMm"], r["massKg"] or 0), default=None)
+    return row and {"from": "attach.pipe-support-pip", "key": row["key"], "row": row,
+                    "why": f"{length_m:g} m of {nps} in pipe full of water is {load:.0f} kN"}
+
+
+def column_davit(load_kg, reach_mm):
+    return next((r for r in table("attach.column-davit-pip") if r["loadKg"] >= load_kg and r["reachMaxMm"] >= reach_mm), None)
+
+
+def skirt_opening(od):
+    rows = table("attach.skirt-opening-pip")
+    return next((r for r in reversed(rows) if r["odMm"] <= od * ROUNDING), rows[0])
+
+
+def insulation_ring(form, thickness_mm):
+    return next((r for r in table("attach.insulation-ring-pip")
+                 if r["form"] == form and r["insulationMm"] * 1.02 >= thickness_mm), None)       # 50 is 2 in, 102 is 4 in
+
+
 if __name__ == "__main__":
     for inside, length, wall in ((1200, 3000, 10), (2400, 6000, 10), (3200, 5000, 12), (3200, 20000, 16), (3600, 12000, 16), (4000, 12000, 16)):
         load = full_of_water_kg(inside, length, wall) * G / 2 / 1000
