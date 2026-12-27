@@ -1,29 +1,33 @@
 {
   "id": "builtin.support-lugs",
   "name": "Support lugs (brackets)",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "category": "support",
   "tags": ["support", "lugs"],
-  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Approximate defaults with no published source; enter your standard's sizes or install a pack.",
+  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets sloping 30° from their top edge, a base (bearing) plate and a pad on the shell, × n_lugs; a top plate when l_top is entered. Number and sizes follow the shell OD (table lug_sizes), picked from published bracket tables for a vessel three diameters long and full of water. Estimating sizes: type your own for a heavier vessel, thick insulation or a company standard. t_pad 0 = as thick as the shell; w_pad 0 = no pad.",
   "inputs": [
-    { "name": "n_lugs", "unit": "count", "default": 4, "$source": "Tonnage default, no public source (review)" },
-    { "name": "h_g", "unit": "mm", "default": 300, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_g", "unit": "mm", "default": 200, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_g", "unit": "mm", "default": 16, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_base", "unit": "mm", "default": 250, "$source": "Tonnage default, no public source (review)" },
-    { "name": "l_base", "unit": "mm", "default": 200, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_base", "unit": "mm", "default": 20, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_top", "unit": "mm", "default": 250, "$source": "Tonnage default, no public source (review)" },
-    { "name": "l_top", "unit": "mm", "default": 150, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_top", "unit": "mm", "default": 16, "$source": "Tonnage default, no public source (review)" }
+    {"name": "D", "unit": "mm", "default": 2000, "binding": "shell.OD", "$source": "shell OD (binding); default used only without a shell"},
+    {"name": "t_shell", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "shell t (binding); default used only without a shell"},
+    {"name": "n_lugs", "unit": "count", "default": {"$size": "lug.n_lugs"}},
+    {"name": "l_base", "unit": "mm", "default": {"$size": "lug.l_base"}},
+    {"name": "w_base", "unit": "mm", "default": {"$size": "lug.w_base"}},
+    {"name": "t_base", "unit": "mm", "default": {"$size": "lug.t_base"}},
+    {"name": "h_g", "unit": "mm", "default": {"$size": "lug.h_g"}},
+    {"name": "w_g", "unit": "mm", "default": {"$size": "lug.w_g"}},
+    {"name": "t_g", "unit": "mm", "default": {"$size": "lug.t_g"}},
+    {"name": "w_pad", "unit": "mm", "default": {"$size": "lug.w_pad"}},
+    {"name": "h_pad", "unit": "mm", "default": {"$size": "lug.h_pad"}},
+    {"name": "t_pad", "unit": "mm", "default": 0, "$source": "0 = automatic, as thick as the shell"},
+    {"name": "l_top", "unit": "mm", "default": 0, "$source": "no top plate unless entered"}
+  ],
+  "tables": [
+    {"name": "lug_sizes", "keyInput": "D", "mode": "step", "rows": {"$sizeSteps": "lug"}}
   ],
   "primitives": [
-    { "id": "gusset", "kind": "plate-rect", "form": "plate", "qty": "2*n_lugs",
-      "note": "gussets, two per lug", "params": { "w": "w_g", "h": "h_g", "t": "t_g" } },
-    { "id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_lugs",
-      "note": "base (bearing) plate", "params": { "w": "w_base", "h": "l_base", "t": "t_base" } },
-    { "id": "top", "kind": "plate-rect", "form": "plate", "qty": "n_lugs",
-      "note": "top plate", "params": { "w": "w_top", "h": "l_top", "t": "t_top" } }
+    {"id": "gusset", "kind": "plate-polygon", "form": "plate", "qty": "2*n_lugs", "note": "gussets, two per lug: w_g at the top, sloping 30° out to the base plate", "params": {"points": [[0, 0], ["l_base", 0], ["l_base", "max(h_g - (l_base - w_g)*sqrt(3), 0)"], ["w_g", "h_g"], [0, "h_g"]], "t": "t_g"}},
+    {"id": "base", "kind": "plate-rect", "form": "plate", "qty": "n_lugs", "note": "base (bearing) plate", "params": {"w": "w_base", "h": "l_base", "t": "t_base"}},
+    {"id": "pad", "kind": "plate-rect", "form": "plate", "qty": "if(w_pad > 0, n_lugs, 0)", "note": "pad on the shell behind each lug", "params": {"w": "max(w_pad, 1)", "h": "max(h_pad, 1)", "t": "if(t_pad > 0, t_pad, t_shell)"}},
+    {"id": "top", "kind": "plate-rect", "form": "plate", "qty": "if(l_top > 0, n_lugs, 0)", "note": "top plate, when entered", "params": {"w": "w_base", "h": "max(l_top, 1)", "t": "t_g"}}
   ]
 }

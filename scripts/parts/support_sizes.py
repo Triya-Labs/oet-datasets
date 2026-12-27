@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Choose the default sizes of the built-in saddles, legs and support lugs, by shell OD.
+
+Usage: python -I scripts/parts/support_sizes.py     (prints the tables; generate.py puts them into the parts)
+
+Sizes are rows of the published support datasets (support.saddle, support.lug, support.leg; see
+scripts/supports.dims/SOURCE.md), picked by diameter and by the load on one support. A part's table can follow one
+input only, so the load is that of a design vessel of the class's largest OD: length 3 x OD, full of water, wall
+max(8 mm, OD/200), steel x 1.3 for heads, nozzles and fittings. A longer or heavier vessel needs its sizes typed.
+
+Outside the published tables:
+Saddles above 4000 mm: the saddle of a 4337 mm vessel in a published US software report
+          (verification/support.saddle.json), with the clear height of the smaller sizes.
+Legs      above 160 kN: the smallest Sch 40 pipe that carries the load as a column with 10 % of it sideways at the
+          vessel (AISC ASD, K = 2, 1500 mm); base plate for 5 MPa on concrete.
+"""
+from __future__ import annotations
+
+import json
+import math
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+OD_CLASSES = [800, 1200, 1600, 2000, 2500, 3000, 3500, 4000]     # legs and lugs: upper bounds, mm; the last also above
+WEAR_FIT = 8                    # mm: a saddle of cradle radius R takes a shell of OD <= 2 (R - 8 mm wear plate)
+LOAD_MARGIN = 1.05              # a design load up to 5 % over the permitted one still takes that row
+MIN_PLATE = 8                   # mm: thinner lug plates are not used on vessels
+PLATES = [12, 16, 20, 25, 30, 36, 40]
+G = 9.81
+FY, E = 240.0, 200000.0         # MPa: SA-106 Gr.B yield, steel modulus
+PLATE_BENDING = 165.0           # MPa: 0.66 x 250 (IS 2062 / A36 class plate)
+BEARING = 5.0                   # MPa on the foundation concrete
+LEG_LENGTH = 1500.0
+SIDE_LOAD = 0.10
+
+
+def rows(name: str) -> list[dict]:
+    d = json.loads((ROOT / f"datasets/{name}.json").read_text())
+    return [dict(zip(d["columns"], r)) for r in d["rows"]]
+
+
+def full_weight_kg(od: float) -> float:
+    d = od / 1000
+    t = max(8.0, od / 200) / 1000
+    water = 1000 * (math.pi / 4 * d * d * 3 * d + 2 * math.pi / 24 * d ** 3)       # shell + two 2:1 heads
+    steel = 7850 * 1.3 * math.pi * d * (3 * d + d / 2) * t
+    return water + steel
+
+
+def count(od: float) -> int:
+    """Legs or lugs round the vessel."""
+    return 4 if od <= 2500 else 8
+
+
+def support_load_kn(od: float, n: int) -> float:
+    return full_weight_kg(od) * G / n / 1000
+
+
+# ---- saddles ---------------------------------------------------------------------------------------------------
+
+def saddle_values(r: dict) -> dict:
+    return {"w_s": r["baseWidthMm"], "t_p": r["webRibThkMm"], "t_base": r["baseThkMm"], "n_ribs": r["ribCount"],
+            "h_gap": r["gapUnderShellMm"], "w_wear": r["wearWidthMm"]}
+
+
+def saddle_rows() -> list[tuple[int, dict]]:
+    """(largest shell OD, dataset row) per vessel diameter of the dataset, at the design vessel's load."""
+    out = []
+    table = [r for r in rows("support.saddle") if r["dnMm"] >= 800]
+    for dn in sorted({r["dnMm"] for r in table}):
+        sizes = [r for r in table if r["dnMm"] == dn]
+        od = 2 * (sizes[0]["radiusMm"] - WEAR_FIT)
+        fit = [r for r in sizes if r["loadKn"] * LOAD_MARGIN >= support_load_kn(od, 2)]
+        # A diameter listed for one (heavy) load only would make a 1100 mm saddle heavier than a 1200 mm one.
+        if fit and len(sizes) > 1:
+            out.append((od, fit[0]))
+    return out
+
+
+def large_saddle() -> dict:
+    reports = json.loads((ROOT / "verification/support.saddle.json").read_text())["reports"]
+    r = max(reports, key=lambda x: x["radius"])
+    tens = lambda v: round(v / 10) * 10  # noqa: E731
+    return {"w_s": tens(r["B"]), "t_p": round(r["web"]), "t_base": round(r["base"]), "n_ribs": int(r["ribs"]),
+            "h_gap": rows("support.saddle")[-1]["gapUnderShellMm"],
+            "w_wear": tens(r["wearW"])}
+
+
+def saddle_table() -> list[dict]:
+    """Plates never get thinner as the vessel grows (the published rows jump back in a few places)."""
+    out, t_p, t_base = [], 0, 0
+    for od, v in [(od, saddle_values(r)) for od, r in saddle_rows()] + [(None, large_saddle())]:
+        t_p, t_base = max(t_p, v["t_p"]), max(t_base, v["t_base"])
+        out.append((od, {**v, "t_p": t_p, "t_base": t_base}))
+    return merged(out)
+
+
+# ---- legs ------------------------------------------------------------------------------------------------------
+
+def pipes_sch40() -> list[tuple[int, float, float]]:
+    """(NPS, OD, wall) of the commonly stocked whole sizes from 3 up (not 5, 7, 9)."""
+    return sorted((int(r["nps"]), r["odMm"], r["wallMm"]) for r in rows("pipe.b36")
+                  if r["schedule"] == "40" and str(r["nps"]).isdigit() and (int(r["nps"]) == 3 or int(r["nps"]) in range(4, 61, 2)))
+
+
+def allowable_axial(kl_r: float) -> float:
+    """AISC ASD (9th ed.) E2: allowable axial stress of a column, MPa."""
+    cc = math.sqrt(2 * math.pi ** 2 * E / FY)
+    if kl_r >= cc:
+        return 12 * math.pi ** 2 * E / (23 * kl_r ** 2)
+    x = kl_r / cc
+    return (1 - x * x / 2) * FY / (5 / 3 + 3 * x / 8 - x ** 3 / 8)
+
+
+def leg_use(od: float, wall: float, load: float) -> float:
+    """Interaction of one pipe leg under `load` N: axial + side load bending at the vessel."""
+    d = od - 2 * wall
+    area = math.pi / 4 * (od ** 2 - d ** 2)
+    inertia = math.pi / 64 * (od ** 4 - d ** 4)
+    kl_r = 2 * LEG_LENGTH / math.sqrt(inertia / area)
+    if kl_r > 200:
+        return math.inf
+    bending = SIDE_LOAD * load * LEG_LENGTH * (od / 2) / inertia
+    return load / area / allowable_axial(kl_r) + bending / (0.66 * FY)
+
+
+def leg_values(od: float) -> dict:
+    kn = support_load_kn(od, count(od))
+    fit = [r for r in rows("support.leg") if r["form"] == "pipe" and r["loadKn"] >= kn and r["heightMaxMm"] >= LEG_LENGTH]
+    if fit:
+        r = fit[0]
+        # the smallest NPS not thinner than the published pipe; square base plate of the published area
+        nps = next(n for n, d, _ in pipes_sch40() if d >= r["sectionMm"])
+        a = round(math.sqrt(r["basePlateLengthMm"] * r["basePlateWidthMm"]) / 10) * 10
+        t = r["basePlateThkMm"]
+    else:
+        nps, d, _ = next(p for p in pipes_sch40() if leg_use(p[1], p[2], kn * 1000) <= 1)
+        a = math.ceil(max(d + 100, math.sqrt(kn * 1000 / BEARING)) / 10) * 10
+        arm = (a - 0.8 * d) / 2                                                     # AISC base plate cantilever
+        t = max(30, next(p for p in PLATES if p >= arm * math.sqrt(3 * kn * 1000 / a ** 2 / PLATE_BENDING)))
+    return {"n_legs": count(od), "NPS_leg": nps, "a_base": a, "t_base": t}
+
+
+# ---- lugs ------------------------------------------------------------------------------------------------------
+
+def lug_row(od: float) -> dict:
+    kn = support_load_kn(od, count(od))
+    return next(r for r in rows("support.lug") if r["form"] == "short" and r["loadKn"] >= kn
+                and min(r["baseThkMm"], r["gussetThkMm"]) >= MIN_PLATE)
+
+
+def lug_values(od: float) -> dict:
+    r = lug_row(od)
+    return {"n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": r["baseWidthMm"], "t_base": r["baseThkMm"],
+            "h_g": r["gussetHeightMm"], "w_g": r["gussetTopMm"], "t_g": r["gussetThkMm"], "w_pad": r["padWidthMm"],
+            "h_pad": r["padHeightMm"]}
+
+
+# ---- tables ----------------------------------------------------------------------------------------------------
+
+def merged(classes: list[tuple[float | None, dict]]) -> list[dict]:
+    """[{odMaxMm, values}], neighbouring equal classes joined; the last class is open-ended."""
+    out: list[dict] = []
+    for od, values in classes:
+        if out and out[-1]["values"] == values:
+            out[-1]["odMaxMm"] = od
+        else:
+            out.append({"odMaxMm": od, "values": values})
+    out[-1]["odMaxMm"] = None
+    return out
+
+
+def sizes() -> dict:
+    return {"saddle": saddle_table(), "leg": merged([(od, leg_values(od)) for od in OD_CLASSES]),
+            "lug": merged([(od, lug_values(od)) for od in OD_CLASSES])}
+
+
+if __name__ == "__main__":
+    for part, table in sizes().items():
+        for row in table:
+            print(part, f"OD <= {row['odMaxMm'] or 'any'}", row["values"])
+    sys.exit(0)

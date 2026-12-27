@@ -1,70 +1,186 @@
 {
   "id": "builtin.support-lugs",
   "name": "Support lugs (brackets)",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
+    {
+      "name": "D",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "t_shell",
+      "unit": "mm",
+      "default": 10,
+      "binding": "shell.t"
+    },
     {
       "name": "n_lugs",
       "unit": "count",
       "default": 4
     },
     {
-      "name": "h_g",
+      "name": "l_base",
       "unit": "mm",
-      "default": 300
-    },
-    {
-      "name": "w_g",
-      "unit": "mm",
-      "default": 200
-    },
-    {
-      "name": "t_g",
-      "unit": "mm",
-      "default": 16
+      "default": 195
     },
     {
       "name": "w_base",
       "unit": "mm",
-      "default": 250
-    },
-    {
-      "name": "l_base",
-      "unit": "mm",
-      "default": 200
+      "default": 210
     },
     {
       "name": "t_base",
       "unit": "mm",
-      "default": 20
+      "default": 10
     },
     {
-      "name": "w_top",
+      "name": "h_g",
       "unit": "mm",
-      "default": 250
+      "default": 360
+    },
+    {
+      "name": "w_g",
+      "unit": "mm",
+      "default": 25
+    },
+    {
+      "name": "t_g",
+      "unit": "mm",
+      "default": 8
+    },
+    {
+      "name": "w_pad",
+      "unit": "mm",
+      "default": 300
+    },
+    {
+      "name": "h_pad",
+      "unit": "mm",
+      "default": 505
+    },
+    {
+      "name": "t_pad",
+      "unit": "mm",
+      "default": 0
     },
     {
       "name": "l_top",
       "unit": "mm",
-      "default": 150
-    },
+      "default": 0
+    }
+  ],
+  "tables": [
     {
-      "name": "t_top",
-      "unit": "mm",
-      "default": 16
+      "name": "lug_sizes",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 195,
+            "w_base": 210,
+            "t_base": 10,
+            "h_g": 360,
+            "w_g": 25,
+            "t_g": 8,
+            "w_pad": 300,
+            "h_pad": 505
+          }
+        },
+        {
+          "key": 1600.001,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 240,
+            "w_base": 240,
+            "t_base": 12,
+            "h_g": 430,
+            "w_g": 25,
+            "t_g": 8,
+            "w_pad": 360,
+            "h_pad": 600
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 300,
+            "w_base": 335,
+            "t_base": 16,
+            "h_g": 560,
+            "w_g": 35,
+            "t_g": 12,
+            "w_pad": 465,
+            "h_pad": 775
+          }
+        },
+        {
+          "key": 2500.001,
+          "values": {
+            "n_lugs": 8,
+            "l_base": 300,
+            "w_base": 335,
+            "t_base": 16,
+            "h_g": 560,
+            "w_g": 35,
+            "t_g": 12,
+            "w_pad": 465,
+            "h_pad": 775
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {
+            "n_lugs": 8,
+            "l_base": 380,
+            "w_base": 425,
+            "t_base": 20,
+            "h_g": 720,
+            "w_g": 40,
+            "t_g": 14,
+            "w_pad": 600,
+            "h_pad": 1000
+          }
+        }
+      ]
     }
   ],
   "primitives": [
     {
       "id": "gusset",
-      "kind": "plate-rect",
+      "kind": "plate-polygon",
       "form": "plate",
       "qty": "2*n_lugs",
-      "note": "gussets, two per lug",
+      "note": "gussets, two per lug: w_g at the top, sloping 30° out to the base plate",
       "params": {
-        "w": "w_g",
-        "h": "h_g",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            "l_base",
+            0
+          ],
+          [
+            "l_base",
+            "max(h_g - (l_base - w_g)*sqrt(3), 0)"
+          ],
+          [
+            "w_g",
+            "h_g"
+          ],
+          [
+            0,
+            "h_g"
+          ]
+        ],
         "t": "t_g"
       }
     },
@@ -81,15 +197,27 @@
       }
     },
     {
+      "id": "pad",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "if(w_pad > 0, n_lugs, 0)",
+      "note": "pad on the shell behind each lug",
+      "params": {
+        "w": "max(w_pad, 1)",
+        "h": "max(h_pad, 1)",
+        "t": "if(t_pad > 0, t_pad, t_shell)"
+      }
+    },
+    {
       "id": "top",
       "kind": "plate-rect",
       "form": "plate",
-      "qty": "n_lugs",
-      "note": "top plate",
+      "qty": "if(l_top > 0, n_lugs, 0)",
+      "note": "top plate, when entered",
       "params": {
-        "w": "w_top",
-        "h": "l_top",
-        "t": "t_top"
+        "w": "w_base",
+        "h": "max(l_top, 1)",
+        "t": "t_g"
       }
     }
   ],
@@ -98,5 +226,5 @@
     "support",
     "lugs"
   ],
-  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Approximate defaults with no published source; enter your standard's sizes or install a pack."
+  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets sloping 30° from their top edge, a base (bearing) plate and a pad on the shell, × n_lugs; a top plate when l_top is entered. Number and sizes follow the shell OD (table lug_sizes), picked from published bracket tables for a vessel three diameters long and full of water. Estimating sizes: type your own for a heavier vessel, thick insulation or a company standard. t_pad 0 = as thick as the shell; w_pad 0 = no pad."
 }

@@ -1,9 +1,15 @@
 {
   "id": "builtin.leg-set",
   "name": "Leg set",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "builtin",
   "inputs": [
+    {
+      "name": "D",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.OD"
+    },
     {
       "name": "n_legs",
       "unit": "count",
@@ -17,17 +23,17 @@
     {
       "name": "NPS_leg",
       "unit": "none",
-      "default": 6
+      "default": 4
     },
     {
       "name": "a_base",
       "unit": "mm",
-      "default": 250
+      "default": 220
     },
     {
       "name": "t_base",
       "unit": "mm",
-      "default": 20
+      "default": 25
     },
     {
       "name": "L_brace",
@@ -38,6 +44,60 @@
       "name": "NPS_brace",
       "unit": "none",
       "default": 2
+    }
+  ],
+  "tables": [
+    {
+      "name": "leg_sizes",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "n_legs": 4,
+            "NPS_leg": 4,
+            "a_base": 220,
+            "t_base": 25
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {
+            "n_legs": 4,
+            "NPS_leg": 6,
+            "a_base": 270,
+            "t_base": 30
+          }
+        },
+        {
+          "key": 2500.001,
+          "values": {
+            "n_legs": 8,
+            "NPS_leg": 6,
+            "a_base": 270,
+            "t_base": 30
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {
+            "n_legs": 8,
+            "NPS_leg": 8,
+            "a_base": 320,
+            "t_base": 30
+          }
+        },
+        {
+          "key": 3500.001,
+          "values": {
+            "n_legs": 8,
+            "NPS_leg": 10,
+            "a_base": 380,
+            "t_base": 30
+          }
+        }
+      ]
     }
   ],
   "primitives": [
@@ -83,5 +143,5 @@
     "support",
     "legs"
   ],
-  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Pipe from the project's pipe dataset. Approximate defaults; for section legs copy the part and use a section primitive."
+  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Number, pipe size and base plate follow the shell OD (table leg_sizes), picked from published leg tables up to 160 kN a leg and calculated above that, for a vessel three diameters long, full of water, on 1500 mm legs. Estimating sizes: type your own for longer legs, a heavier vessel or a company standard. Pipe from the project's pipe dataset; for section legs copy the part and use a section primitive."
 }

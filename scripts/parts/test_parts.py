@@ -21,6 +21,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import generate  # noqa: E402
+import support_sizes as sizes  # noqa: E402
 
 PARTS = sorted((ROOT / "parts").glob("*.json"))
 TEMPLATES = sorted((HERE / "templates").glob("*.json"))
@@ -76,19 +77,23 @@ class RuleValues(unittest.TestCase):
         r = RULES["rows"]
         self.assertEqual(d["n_saddles"], r["SADDLE COUNT"]["value"])
         self.assertEqual(d["arc"], r["SADDLE WEAR PLATE ARC"]["value"])
-        self.assertEqual(d["k_wear"], r["SADDLE WEAR PLATE WIDTH PER OD"]["value"])
-        self.assertEqual(d["k_web"], r["SADDLE WEB WIDTH PER OD"]["value"])
-        self.assertEqual(d["t_min"], r["SADDLE MIN PLATE THICKNESS"]["value"])
-        # chord of a 120° arc per diameter = sin 60° = 0.866025 (6 decimals)
-        self.assertEqual(d["k_chord"], round(math.sin(math.radians(d["arc"] / 2)), 6))
+        # chord of a 120° arc per diameter = sin 60° = 0.866025; horn height = (1 - cos 60°)/2 = 0.25
+        self.assertEqual((d["k_chord"], d["k_horn"]), (0.866025, 0.25))
 
-    def test_saddle_chord_table_is_sin_half_arc(self):
-        table = load(ROOT / "parts/saddle-set.json")["tables"][0]
-        self.assertEqual([r["key"] for r in table["rows"]], list(range(90, 181, 5)))
-        for row in table["rows"]:
-            self.assertEqual(row["values"]["k_chord"], round(math.sin(math.radians(row["key"] / 2)), 6))
-        # 180° arc: the chord is the whole diameter
-        self.assertEqual(table["rows"][-1]["values"]["k_chord"], 1.0)
+    def test_saddle_arc_table(self):
+        rows = {r["key"]: r["values"] for t in load(ROOT / "parts/saddle-set.json")["tables"]
+                if t["name"] == "saddle_arcs" for r in t["rows"]}
+        self.assertEqual(list(rows), list(range(90, 181, 5)))
+        for arc, v in rows.items():
+            half = math.radians(arc / 2)
+            self.assertEqual(v["k_chord"], round(math.sin(half), 6))
+            self.assertEqual(v["k_horn"], round((1 - math.cos(half)) / 2, 6))
+            # mean height over the chord, by a midpoint sum of the circle (radius 0.5 per diameter)
+            n, c = 20000, math.sin(half) / 2
+            mean = sum(0.5 - math.sqrt(0.25 - (c * (2 * (i + 0.5) / n - 1)) ** 2) for i in range(n)) / n
+            self.assertAlmostEqual(v["k_mean"], mean, places=5)
+        # 180°: the chord is the diameter, the horn is at the centre line
+        self.assertEqual((rows[180]["k_chord"], rows[180]["k_horn"]), (1.0, 0.5))
 
     def test_base_ring_rules(self):
         d = self.defaults("base-ring.json")
@@ -104,6 +109,92 @@ class RuleValues(unittest.TestCase):
         self.assertEqual([r["values"]["n_chairs"] for r in rows], [s["value"] for s in steps])
         self.assertEqual([r["key"] for r in rows], [0] + [s["odMaxMm"] + generate.STEP_EPS for s in steps[:-1]])
         self.assertEqual(self.defaults("anchor-chairs.json")["n_chairs"], steps[0]["value"])
+
+
+STEEL = 7850e-9      # kg/mm3
+
+
+def weigh(name: str, skip: tuple[str, ...] = (), **entered) -> float:
+    """Plate weight of one built-in part from its own expressions, kg (pipe primitives are not used here)."""
+    part = load(ROOT / "parts" / name)
+    v = {i["name"]: i["default"] for i in part["inputs"]}
+    v |= {k: entered[k] for k in ("D", "arc", "t_shell") if k in entered}
+    for t in part["tables"]:
+        v |= [r["values"] for r in t["rows"] if r["key"] <= v[t["keyInput"]]][-1]
+    v |= entered
+    env = {"__builtins__": {}, "PI": math.pi, "max": max, "min": min, "sqrt": math.sqrt,
+           "iff": lambda c, a, b: a if c else b, **v}
+
+    def value(e):  # our own committed expressions
+        return eval(re.sub(r"\bif\(", "iff(", e), env) if isinstance(e, str) else e  # noqa: S307
+
+    kg = 0.0
+    for p in part["primitives"]:
+        if p["id"] in skip:
+            continue
+        q = p["params"]
+        if p["kind"] == "plate-polygon":
+            pts = [(value(x), value(y)) for x, y in q["points"]]
+            area = abs(sum(a * d - c * b for (a, b), (c, d) in zip(pts, pts[1:] + pts[:1]))) / 2
+        else:
+            area = value(q["w"]) * value(q["h"])
+        kg += value(p["qty"]) * area * value(q["t"]) * STEEL
+    return kg
+
+
+class SupportSizes(unittest.TestCase):
+    """Default sizes by shell OD come from the published support tables, and our shapes give the published masses."""
+
+    def test_every_saddle_row_used_has_the_published_mass(self):
+        """One saddle of the row's own sizes, without its wear plate, within 8 % of the printed mass."""
+        for od, r in sizes.saddle_rows():
+            with self.subTest(saddle=r["key"]):
+                kg = weigh("saddle-set.json", skip=("wear",), D=od, n_saddles=1, **sizes.saddle_values(r))
+                self.assertLess(abs(kg / r["publishedKg"] - 1), 0.08, f"{kg:.1f} against {r['publishedKg']} kg")
+
+    def test_saddle_against_two_us_software_reports(self):
+        for r in load(ROOT / "verification/support.saddle.json")["reports"]:
+            with self.subTest(report=r["file"]):
+                kg = weigh("saddle-set.json", D=2 * r["radius"], w_s=r["B"], t_p=r["web"], t_base=r["base"],
+                           n_ribs=r["ribs"], h_gap=r["height"] - r["radius"] - r["base"], w_wear=r["wearW"],
+                           t_wear=r["wear"])
+                self.assertLess(abs(kg / r["pairKg"] - 1), 0.15, f"{kg:.0f} against {r['pairKg']} kg")
+        # with no size typed: the 1576 mm example, 12 mm shell
+        self.assertLess(abs(weigh("saddle-set.json", D=1576, t_shell=12) / 345.64 - 1), 0.10)
+
+    def test_every_default_lug_has_the_published_mass(self):
+        """One bracket without its pad, within 8 % of the printed mass (the masses are rounded)."""
+        for od in sizes.OD_CLASSES:
+            r = sizes.lug_row(od)
+            kg = weigh("support-lugs.json", skip=("pad",), D=od, n_lugs=1)
+            self.assertLess(abs(kg / r["publishedKg"] - 1), 0.08, f"OD {od}: {kg:.1f} against {r['publishedKg']} kg")
+
+    def test_legs_carry_their_class(self):
+        pipes = {n: (od, wall) for n, od, wall in sizes.pipes_sch40()}
+        for od in sizes.OD_CLASSES:
+            row, kn = sizes.leg_values(od), sizes.support_load_kn(od, sizes.count(od))
+            d, wall = pipes[row["NPS_leg"]]
+            kl_r = sizes.LEG_LENGTH / (math.hypot(d, d - 2 * wall) / 4)
+            self.assertLessEqual(kn * 1000 / (math.pi * (d - wall) * wall), sizes.allowable_axial(2 * kl_r))
+            self.assertLessEqual(kn * 1000 / row["a_base"] ** 2, sizes.BEARING)
+
+    def test_full_weight_by_hand(self):
+        # OD 2000, length 6000: shell pi/4 x 2^2 x 6 = 18.850 m3; two 2:1 heads 2 x pi/24 x 2^3 = 2.094 m3 -> 20 944 kg.
+        # Steel: wall max(8, 10) = 10; 7850 x 1.3 x pi x 2 x (6 + 1) x 0.010 = 4488 kg.
+        self.assertAlmostEqual(sizes.full_weight_kg(2000), 20943.95 + 4488.35, delta=1)
+
+    def test_larger_vessels_never_get_lighter_supports(self):
+        for name in ("saddle-set.json", "support-lugs.json"):
+            kg = [weigh(name, D=od, t_shell=10) for od in range(600, 5001, 50)]
+            for a, b in zip(kg, kg[1:]):
+                self.assertGreaterEqual(b, a * 0.97, name)
+
+    def test_no_plate_thinner_than_8_mm(self):
+        for row in sizes.saddle_table():
+            self.assertGreaterEqual(min(row["values"]["t_p"], row["values"]["t_base"]), 8)
+        for od in sizes.OD_CLASSES:
+            v = sizes.lug_values(od)
+            self.assertGreaterEqual(min(v["t_base"], v["t_g"]), 8)
 
 
 class KernelRules(unittest.TestCase):
@@ -122,6 +213,7 @@ class KernelRules(unittest.TestCase):
                 self.assertEqual(len(ids), len(set(ids)), "primitive ids unique")
                 for p in part["primitives"]:
                     exprs = [(k, v) for k, v in p["params"].items() if isinstance(v, str) and k not in LABEL_PARAMS]
+                    exprs += [("points", c) for pt in p["params"].get("points", []) for c in pt if isinstance(c, str)]
                     if isinstance(p["qty"], str):
                         exprs.append(("qty", p["qty"]))
                     for k, v in exprs:
@@ -154,7 +246,7 @@ class Generator(unittest.TestCase):
             generate.resolve({"$ruleSteps": {"prefix": "S", "value": "n"}}, self.FAKE, src),
             [{"key": 0, "values": {"n": 2}}, {"key": 500.001, "values": {"n": 3}}],
         )
-        self.assertEqual(generate.resolve({"$sinHalf": 60}, self.FAKE, src), 0.5)  # sin 30° = 0.5
+        self.assertEqual(generate.resolve({"$arc": {"value": "k_chord", "at": 60}}, self.FAKE, src), 0.5)  # sin 30°
         self.assertEqual(src, ["rules.supports A", "rules.supports S 1", "rules.supports S 1..2"])
 
     def test_missing_rule_fails_loudly(self):
