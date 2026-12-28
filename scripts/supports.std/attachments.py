@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the attachment datasets (attach.*-pip) read from PIP VEFV1100 and check them.
+"""Build the attachment datasets (attach.*-std) read from the standard details and check them.
 
-Usage: python -I scripts/supports.pip/attachments.py <the PDF> datasets
+Usage: python -I scripts/supports.std/attachments.py <the PDF> datasets
 
 The tables on these sheets are matrices, so a cell is found from the ruled lines listed in GRIDS (positions in points on
 the pinned copy). SIZES lists the single dimensions printed on the drawings, each found from its place on the sheet.
@@ -238,7 +238,7 @@ def pipe_supports(t, texts):
             "pipe, so take the bracket as strong enough there. Form 5 is one angle "
             "(section), armMm long, for 1 and 1-1/2 in pipe: mass = length x section.us. Pipe 20 in and larger needs its "
             "own design. overallWidthMm is across the channels for bare pipe; add twice the insulation.")
-    return dataset("attach.pipe-support-pip", "Pipe support brackets on vessels, 1-18 in pipe", note, cols, rows,
+    return dataset("attach.pipe-support-std", "Pipe support brackets on vessels, 1-18 in pipe", note, cols, rows,
                    {"length": "mm", "mass": "kg", "load": "kN", "span": "m", "armIn": "in"})
 
 
@@ -259,10 +259,10 @@ def pipe_guides(t, texts):
     cols = ["key", "form", "nps", "armIn", "armMm", "clipWidthMm", "clipThkMm", "outerMember", "outerSection", "maxSpacingM"]
     note = ("Guide that steadies a vertical pipe on the shell. A flat clip clipWidthMm x clipThkMm on the shell is bolted to "
             "an outer member that carries a pipe clamp: a second flat of the same size for forms 1 and 2, the channel "
-            "outerSection for form 3. Clip length and overlap come from the pipe-guide rows of attach.detail-pip: clip = "
+            "outerSection for form 3. Clip length and overlap come from the pipe-guide rows of attach.detail-std: clip = "
             "boltFromShell + boltPitch + boltToEnd; outer member = armMm - boltFromShell + boltToEnd. armIn (L) is from the "
             "shell to the pipe clamp. Number of guides = pipe length / maxSpacingM. The clamp is not sized in the source.")
-    return dataset("attach.pipe-guide-pip", "Pipe guides on vessels, 1-18 in pipe", note, cols, rows,
+    return dataset("attach.pipe-guide-std", "Pipe guides on vessels, 1-18 in pipe", note, cols, rows,
                    {"length": "mm", "span": "m", "armIn": "in"})
 
 
@@ -283,10 +283,10 @@ def davits(t):
             rows.append([f"{inch(r[0])}|{cls}", inch(r[0]), cls, *arm, *sleeve, f"arm {r[1 + 2 * i]}, sleeve {r[2 + 2 * i]}", AGREE, READ_ON])
     note = ("Davit that swings the blind cover of a 20 or 24 in manway, by manway size and flange class. The arm is one bent "
             "pipe, the sleeve a pipe that holds it on the neck flange. Sizes of the bend, sleeve, plate and eye bolt are the "
-            "manway-davit rows of attach.detail-pip. Arm length from the cover: rise above the cover, a quarter bend, and the "
+            "manway-davit rows of attach.detail-std. Arm length from the cover: rise above the cover, a quarter bend, and the "
             "reach to the centre of the cover = cover OD / 2 + sleeveGap + sleeve OD / 2. The same sizes serve covers on the "
             "side and on top.")
-    first = dataset("attach.manway-davit-pip", "Manway cover davits, 20 and 24 in", note,
+    first = dataset("attach.manway-davit-std", "Manway cover davits, 20 and 24 in", note,
                     ["key", "manwayNps", "flangeClass", "armNps", "armSchedule", "sleeveNps", "sleeveSchedule"], rows, {"length": "mm"})
     rows = []
     for mark, load, reach, size in t["column-1"]:
@@ -297,8 +297,8 @@ def davits(t):
     note = ("Davit at the top of a column, by lifted load and reach. Pick the first row with loadKg and reachMaxMm at least "
             "what is needed. Column and arm are the same pipe; the arm is mitred with a "
             "knee brace at 45 degrees or bent. Brackets, eye, handles and collar are the column-davit rows of "
-            "attach.detail-pip. Pipe length = reach + height above the top bracket + bracketSpacing.")
-    second = dataset("attach.column-davit-pip", "Column davits, 1000-2000 lb", note,
+            "attach.detail-std. Pipe length = reach + height above the top bracket + bracketSpacing.")
+    second = dataset("attach.column-davit-std", "Column davits, 1000-2000 lb", note,
                      ["key", "loadKg", "reachMaxMm", "nps", "schedule"], rows, {"length": "mm", "mass": "kg"})
     return first, second
 
@@ -313,8 +313,8 @@ def hinges(t):
     note = ("Hinge for the blind cover of a 20 or 24 in manway, by manway size and flange class. One round pin and four flat "
             "tabs tabThkMm thick, two on the cover and two on the flange, each ending in a radius tabRadiusMm around the "
             "pin; the pin centre is pinOffset outside the flange OD. Pin length = cover OD - pinShorterThanCover. Pin offset, "
-            "pin length and handle are the hinge rows of attach.detail-pip. The other tab lengths follow the flange.")
-    return dataset("attach.manway-hinge-pip", "Manway cover hinges, 20 and 24 in", note,
+            "pin length and handle are the hinge rows of attach.detail-std. The other tab lengths follow the flange.")
+    return dataset("attach.manway-hinge-std", "Manway cover hinges, 20 and 24 in", note,
                    ["key", "manwayNps", "flangeClass", "pinDiaMm", "tabThkMm", "holeDiaMm", "tabRadiusMm"], rows, {"length": "mm"})
 
 
@@ -329,10 +329,10 @@ def skirt_openings(t):
     note = ("Openings in the skirt by vessel diameter: pick the last row with odMm <= the vessel OD (the first row for smaller "
             "vessels). Access opening: accessWidthMm wide, accessHeightMm high, half-round top and corners of a quarter of the "
             "width; edge to base ring at least 4 anchor bolt diameters. Banded all round with flat bar bandThk thick that stands "
-            "bandEachSide out on both faces (skirt-opening rows of attach.detail-pip). Vents are standard-wall pipe stubs of "
+            "bandEachSide out on both faces (skirt-opening rows of attach.detail-std). Vents are standard-wall pipe stubs of "
             "ventNps, 2 instead of 4 on skirts up to 30 in. Two drains at the bottom. The source gives one access opening "
             "under 60 in and two above; 60 in itself takes two here. Subtract the openings from the skirt and add the bands.")
-    return dataset("attach.skirt-opening-pip", "Skirt access openings and vents", note,
+    return dataset("attach.skirt-opening-std", "Skirt access openings and vents", note,
                    ["key", "odIn", "odMm", "accessWidthMm", "accessHeightMm", "accessCount", "ventNps", "ventCount"], rows,
                    {"length": "mm", "odIn": "in"})
 
@@ -362,9 +362,9 @@ def insulation_rings(t, texts):
             "under the top head seam; 2: intermediate, up to 4 in insulation; 3: intermediate, above 4 in. The ring runs from "
             "gapMm outside the shell, ringWidthMm wide, in segments up to 72 in with at least 3 clips each; clips are pieces "
             "clipLengthMm long of the angle clipSection (section.us), at most clipPitchMm apart. Intermediate rings are at most "
-            "ringPitch apart up the shell (insulation-vertical rows of attach.detail-pip). A plain alternative there: ring on "
+            "ringPitch apart up the shell (insulation-vertical rows of attach.detail-std). A plain alternative there: ring on "
             "lugPlateThk triangular lugs every lugPitch. Horizontal vessels take the insulation-horizontal bars instead.")
-    return dataset("attach.insulation-ring-pip", "Insulation support rings for vertical vessels", note, cols, rows,
+    return dataset("attach.insulation-ring-std", "Insulation support rings for vertical vessels", note, cols, rows,
                    {"length": "mm", "insulationIn": "in"})
 
 
@@ -380,7 +380,7 @@ def locking_studs(t):
             "with a stationary tubesheet gasketed on both sides. The collar is a ring collarOdMm x collarLengthMm on the stud; "
             "the tubesheet has a counterbore counterboreDiaMm x counterboreDepthMm with at least leastWebMm left under it. "
             "The stud is longer than the others only by its wrench flats, one stud diameter.")
-    return dataset("attach.locking-stud-pip", "Locking stud collars for removable tubesheets", note,
+    return dataset("attach.locking-stud-std", "Locking stud collars for removable tubesheets", note,
                    ["key", "studDiaMm", "collarOdMm", "collarLengthMm", "counterboreDiaMm", "counterboreDepthMm", "leastWebMm"],
                    rows, {"length": "mm"})
 
@@ -402,7 +402,7 @@ def details(single):
             "bar of barDia + 2 x corrosion allowance, length = width + 2 x reach + 2 x drop. grounding-lug: length = insulation + holePastInsulation "
             "+ holeToEnd. nameplate-bracket: face plate to suit the nameplate on one web; projection = the largest of leastProjection, "
             "insulation + pastInsulation and half the plate length.")
-    return dataset("attach.detail-pip", "Small attachments: single dimensions", note,
+    return dataset("attach.detail-std", "Small attachments: single dimensions", note,
                    ["key", "item", "dimension", "valueMm", "nps"], rows, {"length": "mm"})
 
 

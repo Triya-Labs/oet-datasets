@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Pick a support from the vessel, first by size and then by load. Reference for the app's automatic selection.
 
-Usage: python -I scripts/supports.pip/choose.py     (prints a few worked vessels)
+Usage: python -I scripts/supports.std/choose.py     (prints a few worked vessels)
 
-1. By size: the first row of the *-pip table that fits the shell outside diameter.
+1. By size: the first row of the *-std table that fits the shell outside diameter.
 2. By load: that table prints no load rating, so its row is compared with the load-rated support.* tables. The rating
    given to a row is the load of the heaviest rated support whose governing part is not thicker or larger than its own.
    This is an estimate for choosing default sizes, not a strength calculation.
@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 KG = 7.85e-6           # kg/mm3
 G = 9.81
 ROUNDING = 1.005       # 254.0 against 253, 76.2 against 76: the same size in inches and in millimetres
-GAP = 180              # mm under the lowest point of the shell, from support.saddle; not printed in the PIP sheets
+GAP = 180              # mm under the lowest point of the shell, from support.saddle; not printed in the standard-detail sheets
 
 
 def table(name):
@@ -52,10 +52,10 @@ def saddle_rating(row):
 
 
 def saddle(od, load_kn, form="concrete"):
-    row = next((r for r in table("support.saddle-pip") if r["form"] == form and r["odMm"] >= od), None)
+    row = next((r for r in table("support.saddle-std") if r["form"] == form and r["odMm"] >= od), None)
     rating = row and saddle_rating(row)
     if row and load_kn <= rating:
-        return {"from": "support.saddle-pip", "key": row["key"], "row": row,
+        return {"from": "support.saddle-std", "key": row["key"], "row": row,
                 "why": f"standard size for {row['odIn']} in, checked to about {rating} kN on each saddle"}
     heavy = next((r for r in table("support.saddle") if 2 * r["radiusMm"] >= od and r["loadKn"] >= load_kn
                   and r["form"] != "bent"), None)
@@ -99,10 +99,10 @@ def leg_rating(row):
 
 def leg(od, load_kn, height):
     """load_kn is on one leg of the row's own leg count; height from base to tangent line, mm."""
-    row = next((r for r in table("support.leg-pip") if r["odMaxMm"] >= od), None)
+    row = next((r for r in table("support.leg-std") if r["odMaxMm"] >= od), None)
     rating = row and leg_rating(row)
     if row and load_kn <= rating:
-        return {"from": "support.leg-pip", "key": row["key"], "row": row,
+        return {"from": "support.leg-std", "key": row["key"], "row": row,
                 "why": f"standard size for up to {row['odToIn']} in, checked to about {rating} kN on each leg"}
     heavy = next((r for r in table("support.leg") if r["loadKn"] >= load_kn and r["heightMaxMm"] >= height), None)
     if heavy is None:
@@ -122,9 +122,9 @@ def lug_rating(row):
 
 
 def lug(load_kn):
-    for row in table("support.lug-pip"):
+    for row in table("support.lug-std"):
         if load_kn <= lug_rating(row):
-            return {"from": "support.lug-pip", "key": row["key"], "row": row,
+            return {"from": "support.lug-std", "key": row["key"], "row": row,
                     "why": f"standard lug type {row['form']}, checked to about {lug_rating(row)} kN on each lug"}
     heavy = next((r for r in table("support.lug") if r["form"] == "short" and r["loadKn"] >= load_kn), None)
     return heavy and {"from": "support.lug", "key": heavy["key"], "row": heavy,
@@ -141,10 +141,10 @@ def chair(skirt_id, max_kn, min_kn, form=None):
     base = next((r for r in bases if r["dnMm"] == dn and r["maxLoadKn"] >= max_kn and r["minLoadKn"] >= min_kn), None)
     if base is None:
         return None
-    chairs = [r for r in table("support.skirt-chair-pip") if r["boltMm"] * 1.06 >= base["boltDiaMm"]]    # M24 is 1 in
+    chairs = [r for r in table("support.skirt-chair-std") if r["boltMm"] * 1.06 >= base["boltDiaMm"]]    # M24 is 1 in
     form = form or ("A" if base["form"] == "light" and any(r["form"] == "A" for r in chairs) else "B")
     row = next((r for r in chairs if r["form"] == form), None)
-    return row and {"from": "support.skirt-chair-pip", "key": row["key"], "row": row, "boltCount": base["boltCount"],
+    return row and {"from": "support.skirt-chair-std", "key": row["key"], "row": row, "boltCount": base["boltCount"],
                     "why": f"{base['boltCount']} anchor bolts of {row['boltIn']} in for the overturning load"}
 
 
@@ -160,24 +160,24 @@ def pipe_support(nps, schedule, length_m, arm_mm):
     """Lightest bracket for length_m of the pipe full of water, arm_mm from shell to pipe. None: design it (20 in up)."""
     pipe = next(r for r in table("pipe.b36") if (r["nps"], r["schedule"]) == (nps, schedule))
     load = full_pipe_kg_per_m(pipe["odMm"], pipe["wallMm"]) * length_m * G / 1000
-    fit = [r for r in table("attach.pipe-support-pip") if r["nps"] == nps and r["armMm"] >= arm_mm
+    fit = [r for r in table("attach.pipe-support-std") if r["nps"] == nps and r["armMm"] >= arm_mm
            and (r["loadKn"] is None or r["loadKn"] >= load)]
     row = min(fit, key=lambda r: (r["armMm"], r["massKg"] or 0), default=None)
-    return row and {"from": "attach.pipe-support-pip", "key": row["key"], "row": row,
+    return row and {"from": "attach.pipe-support-std", "key": row["key"], "row": row,
                     "why": f"{length_m:g} m of {nps} in pipe full of water is {load:.0f} kN"}
 
 
 def column_davit(load_kg, reach_mm):
-    return next((r for r in table("attach.column-davit-pip") if r["loadKg"] >= load_kg and r["reachMaxMm"] >= reach_mm), None)
+    return next((r for r in table("attach.column-davit-std") if r["loadKg"] >= load_kg and r["reachMaxMm"] >= reach_mm), None)
 
 
 def skirt_opening(od):
-    rows = table("attach.skirt-opening-pip")
+    rows = table("attach.skirt-opening-std")
     return next((r for r in reversed(rows) if r["odMm"] <= od * ROUNDING), rows[0])
 
 
 def insulation_ring(form, thickness_mm):
-    return next((r for r in table("attach.insulation-ring-pip")
+    return next((r for r in table("attach.insulation-ring-std")
                  if r["form"] == form and r["insulationMm"] * 1.02 >= thickness_mm), None)       # 50 is 2 in, 102 is 4 in
 
 
@@ -191,6 +191,6 @@ if __name__ == "__main__":
         wt = full_of_water_kg(od - 20, 2 * od, 10) * G / 1000
         s, g = leg(od, wt / 4, 1000), lug(wt / 4)
         print(f"vertical {od} OD x {2 * od}, {wt / 4:.0f} kN each: leg {s and (s['key'], s['row'].get('section'), s['why'])}; lug {g['key']}: {g['why']}")
-    for n in table("support.lug-pip"):
+    for n in table("support.lug-std"):
         print(n["key"], lug_rating(n))
-    print([(r["odIn"], saddle_rating(r)) for r in table("support.saddle-pip") if r["form"] == "concrete" and r["odIn"] >= 30])
+    print([(r["odIn"], saddle_rating(r)) for r in table("support.saddle-std") if r["form"] == "concrete" and r["odIn"] >= 30])

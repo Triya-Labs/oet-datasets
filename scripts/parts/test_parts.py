@@ -164,7 +164,7 @@ class SupportSizes(unittest.TestCase):
 
     def test_every_standard_saddle_against_its_own_drawing(self):
         """The part's shape (chord × mean height) against choose.saddle_kg, which follows the drawing plate by plate."""
-        for r in sizes.pip_saddle_rows():
+        for r in sizes.std_saddle_rows():
             with self.subTest(saddle=r["key"]):
                 bare, whole = sizes.choose.saddle_kg(r, r["odMm"])
                 kg = weigh("saddle-set.json", D=r["odMm"], n_saddles=1)
@@ -178,10 +178,10 @@ class SupportSizes(unittest.TestCase):
         at = lambda rows, od: [r["values"] for r in rows if r["key"] <= od][-1]  # noqa: E731
         v = at(part["saddle_sizes"], 3224)
         self.assertEqual((v["t_p"], v["t_base"], v["n_ribs"], v["t_rib"]), (15.875, 15.875, 7, 12.7))
-        for r in sizes.pip_saddle_rows():
-            self.assertEqual(at(part["saddle_sizes"], r["odMm"]), sizes.pip_saddle_values(r))
+        for r in sizes.std_saddle_rows():
+            self.assertEqual(at(part["saddle_sizes"], r["odMm"]), sizes.std_saddle_values(r))
         legs = load(ROOT / "parts/leg-set.json")["tables"][0]["rows"]
-        for r in sizes.rows("support.leg-pip"):
+        for r in sizes.rows("support.leg-std"):
             self.assertEqual(at(legs, r["odMaxMm"])["n_legs"], r["legCount"])
             self.assertEqual(at(legs, r["odMaxMm"])["NPS_leg"], 0)
             self.assertEqual([x["sections"] for x in legs if x["key"] <= r["odMaxMm"]][-1], {"section": r["section"]})
@@ -191,7 +191,7 @@ class SupportSizes(unittest.TestCase):
     def test_every_default_lug_has_the_published_mass(self):
         """One bracket without its pad, within 8 % of the printed mass (the masses are rounded)."""
         for od in sizes.OD_CLASSES:
-            if sizes.pip_lug_row(od):
+            if sizes.std_lug_row(od):
                 continue            # standard details print no mass
             r = sizes.lug_row(od)
             kg = weigh("support-lugs.json", skip=("pad",), D=od, n_lugs=1)
@@ -251,7 +251,7 @@ class SupportSizes(unittest.TestCase):
     def test_skirt_sizes_by_bolt(self):
         rows = {t["name"]: t["rows"] for t in load(ROOT / "parts/skirt-base.json")["tables"]}["skirt_sizes"]
         at = lambda d: [r["values"] for r in rows if r["key"] <= d][-1]  # noqa: E731
-        for r in sizes.rows("support.skirt-chair-pip"):
+        for r in sizes.rows("support.skirt-chair-std"):
             if r["form"] == "B":
                 v = at(r["boltMm"])
                 self.assertEqual((v["w_ring"], v["t_top"], v["l_top"]), (r["ringWidthMm"], r["topPlateThkMm"], r["topPlateLengthMm"]))

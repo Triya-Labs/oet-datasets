@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build the support datasets read from PIP VEFV1100 and check them.
+"""Build the support datasets read from the standard details and check them.
 
-Usage: python -I scripts/supports.pip/generate.py <the PDF> datasets
+Usage: python -I scripts/supports.std/generate.py <the PDF> datasets
 
 The standard prints most tables on two or three sheets (saddles on concrete and on steel, angle legs without and with
-pad, skirt chairs B, C and D). A row is marked `script:supports-pip-sheets-agree` when another sheet prints the same
-sizes, and `script:supports-pip-one-sheet` when there is no other sheet to compare. Any disagreement stops the run.
+pad, skirt chairs B, C and D). A row is marked `script:supports-std-sheets-agree` when another sheet prints the same
+sizes, and `script:supports-std-one-sheet` when there is no other sheet to compare. Any disagreement stops the run.
 """
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ import extract  # noqa: E402
 from extract import feet_inch  # noqa: E402
 from inchfrac import label  # noqa: E402  (extract puts scripts/lib on the path)
 
-VERSION, READ_ON = "1.0.0", "2026-12-28"
-AGREE, ONE = "script:supports-pip-sheets-agree", "script:supports-pip-one-sheet"
-SOURCE_URL = "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.pip/SOURCE.md"
-LICENSE = "Dimensions only, as facts; the source document is copyrighted and is not redistributed (scripts/supports.pip/SOURCE.md)"
+VERSION, READ_ON = "1.0.1", "2026-12-28"
+AGREE, ONE = "script:supports-std-sheets-agree", "script:supports-std-one-sheet"
+SOURCE_URL = "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.std/SOURCE.md"
+LICENSE = "Dimensions only, as facts; the source document is copyrighted and is not redistributed (scripts/supports.std/SOURCE.md)"
 STARTING = "The source calls these sizes suggested starting values and gives no load rating; estimating default, not a design value."
 
 
@@ -51,8 +51,8 @@ def same(what, a, b, fields):
 
 
 def dataset(name, title, note, columns, rows, version=VERSION):
-    return {"name": name, "version": version, "kind": "transcribed", "source": f"{title}: PIP VEFV1100, October 2017",
-            "sourceUrl": SOURCE_URL, "sourceRevision": "sha256 in scripts/supports.pip/extract.py", "license": LICENSE,
+    return {"name": name, "version": version, "kind": "transcribed", "source": f"{title}: published industry standard details, US customary units",
+            "sourceUrl": SOURCE_URL, "sourceRevision": "sha256 in scripts/supports.std/extract.py", "license": LICENSE,
             "units": {"length": "mm", "odIn": "in", "boltIn": "in"}, "note": f"{note} {STARTING}",
             "columns": columns + ["srcValue", "verifiedBy", "verifiedOn"], "rows": rows}
 
@@ -95,7 +95,7 @@ def saddles(t):
             "ribWidthMm - webThkMm wide; wear plate wearWidthMm x wearThkMm over the 120 degree contact arc plus shell "
             "radius / 10 beyond each horn. The end ribs and the wear plate are optional at 16, 18 and 20 in. The height "
             "from vessel centre to underside is not in the source: it follows insulation and nozzle projection.")
-    return dataset("support.saddle-pip", "Saddles for horizontal vessels 16-144 in OD", note, cols, rows)
+    return dataset("support.saddle-std", "Saddles for horizontal vessels 16-144 in OD", note, cols, rows)
 
 
 def legs(t, lab):
@@ -127,7 +127,7 @@ def legs(t, lab):
             "section is the designation in section.us (kg/m there). A leg runs from the base plate to shellLapMm above "
             "the bottom tangent line, its top cut at 45 degrees under a 1/4 in rain cap; the height below the tangent "
             "line is the user's. Carbon steel shells under 1/4 in and stainless under 3/8 in get a pad behind the leg.")
-    return dataset("support.leg-pip", "Angle and beam legs for vertical vessels 12-120 in OD", note, cols, rows)
+    return dataset("support.leg-std", "Angle and beam legs for vertical vessels 12-120 in OD", note, cols, rows)
 
 
 def lugs(lab):
@@ -148,9 +148,9 @@ def lugs(lab):
             "gussetToeMm upright toe there. Form B may have continuous rings in place of the plates. The radial length of the base plate "
             "is not in the source: insulation + steelClearMm + the distance from the edge of the supporting steel to the "
             "bolt + boltToEdgeMm. A pad padWidthMm x padHeightMm is needed on carbon steel shells under 1/4 in and "
-            "stainless under 3/8 in. The source has no load or vessel size for either; scripts/supports.pip/choose.py "
+            "stainless under 3/8 in. The source has no load or vessel size for either; scripts/supports.std/choose.py "
             "takes them by load.")
-    return dataset("support.lug-pip", "Support lugs with top plate, types A and B", note, cols, rows, "1.0.1")
+    return dataset("support.lug-std", "Support lugs with top plate, types A and B", note, cols, rows, "1.0.2")
 
 
 def chairs(t):
@@ -174,7 +174,7 @@ def chairs(t):
             "top plate topPlateLengthMm long over each bolt. C: like B, gussets cut back and the base ring stopping "
             "short of the bolts. D: continuous top ring. In B, C and D heightMm runs from the underside of the ring to "
             "the top of the top plate. Two gussets per bolt, gussetClearMm apart. baseRingThkMm is a minimum.")
-    return dataset("support.skirt-chair-pip", "Skirt base rings and anchor chairs for 3/4-3 in anchor bolts", note, cols, rows)
+    return dataset("support.skirt-chair-std", "Skirt base rings and anchor chairs for 3/4-3 in anchor bolts", note, cols, rows)
 
 
 def main(pdf, outdir):
