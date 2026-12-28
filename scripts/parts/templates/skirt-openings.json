@@ -1,0 +1,25 @@
+{
+  "id": "builtin.skirt-openings",
+  "name": "Skirt openings and vents",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-external",
+  "tags": ["attachment", "skirt"],
+  "note": "Reinforcing bands round the access openings of the skirt, and vent pipes. Sizes from the attachment size tables of the data book, by diameter. The plate cut out of the skirt is not taken off its weight.",
+  "inputs": [
+    {"name": "Skirt_OD", "label": "Skirt OD", "unit": "mm", "default": 2020, "binding": "skirt.OD", "$source": "vessel (skirt.OD); default used only without one"},
+    {"name": "Access_openings", "label": "Access openings", "unit": "count", "default": 1, "$source": "attach.skirt-opening-std"},
+    {"name": "Opening_width", "label": "Opening width", "unit": "mm", "default": 457.2, "$source": "attach.skirt-opening-std"},
+    {"name": "Opening_height", "label": "Opening height", "unit": "mm", "default": 685.8, "$source": "attach.skirt-opening-std"},
+    {"name": "Band_thickness", "label": "Band thickness", "unit": "mm", "default": {"$detail": "skirt-opening|bandThk"}, "$source": "attach.detail-std skirt-opening|bandThk"},
+    {"name": "Skirt_plate_thickness", "label": "Skirt plate thickness", "unit": "mm", "default": 12, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Band_width", "label": "Band width", "unit": "mm", "formula": "Skirt_plate_thickness + 2*50.8", "$source": "attach.detail-std skirt-opening|bandEachSide"},
+    {"name": "Vents", "label": "Vents", "unit": "count", "default": 4, "$source": "attach.skirt-opening-std"},
+    {"name": "NPS_vent", "label": "Vent pipe size", "unit": "none", "default": 2.5, "$source": "attach.skirt-opening-std"},
+    {"name": "Vent_length", "label": "Vent length", "unit": "mm", "formula": "Skirt_plate_thickness + 100", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "band", "kind": "plate-rect", "form": "plate", "qty": "Access_openings", "note": "band round the opening, half-round top", "params": {"w": "Band_width", "h": "PI*Opening_width/2 + 2*(Opening_height - Opening_width/2) + Opening_width", "t": "Band_thickness"}},
+    {"id": "vent", "kind": "pipe", "qty": "Vents", "note": "vent pipes", "params": {"nps": "NPS_vent", "schedule": "STD", "L": "Vent_length"}}
+  ]
+}

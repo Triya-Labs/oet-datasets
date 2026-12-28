@@ -1,26 +1,28 @@
 {
   "id": "builtin.trunnion",
   "name": "Lifting trunnions",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "category": "welded-external",
   "tags": ["attachment", "lifting"],
-  "note": "Lifting trunnions: per trunnion a pipe stub (NPS_tr, Sch XS, length L_tr), an end cap plate and a square reinforcing pad of shell thickness, × n_tr. Pipe from the project's pipe dataset. Not sized for the load; approximate defaults with no published source.",
+  "note": "Pipe stubs (XS) with an end plate and a pad. The pipe size follows the empty weight (table trunnion_sizes): 1.5 for lifting shock, sling at the middle of the stub, bending at 60 MPa because the shell under it governs. For a realistic weight, not a lifting calculation.",
   "inputs": [
-    { "name": "t_shell", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "shell t (binding); pad thickness" },
-    { "name": "n_tr", "unit": "count", "default": 2, "$source": "Tonnage default, no public source (review)" },
-    { "name": "NPS_tr", "unit": "none", "default": 12, "$source": "Tonnage default, no public source (review)" },
-    { "name": "L_tr", "unit": "mm", "default": 300, "$source": "Tonnage default, no public source (review)" },
-    { "name": "d_cap", "unit": "mm", "default": 400, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t_cap", "unit": "mm", "default": 20, "$source": "Tonnage default, no public source (review)" },
-    { "name": "a_pad", "unit": "mm", "default": 600, "$source": "Tonnage default, no public source (review)" }
+    {"name": "W", "label": "Empty weight", "unit": "kg", "default": 10000, "binding": "equipment.emptyKg", "$source": "vessel (equipment.emptyKg); default used only without one"},
+    {"name": "Shell_thickness", "label": "Shell thickness", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "vessel (shell.t); default used only without one"},
+    {"name": "n_tr", "label": "Number of trunnions", "unit": "count", "default": 2, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "NPS_tr", "label": "Pipe size", "unit": "none", "default": {"$size": "trunnion.NPS_tr"}, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "L_tr", "label": "Stub length", "unit": "mm", "default": {"$size": "trunnion.L_tr"}, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "d_cap", "label": "End plate dia", "unit": "mm", "default": {"$size": "trunnion.d_cap"}, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t_cap", "label": "End plate thickness", "unit": "mm", "default": {"$size": "trunnion.t_cap"}, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "a_pad", "label": "Pad side", "unit": "mm", "default": {"$size": "trunnion.a_pad"}, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t_pad", "label": "Pad thickness", "unit": "mm", "formula": "max(8, min(Shell_thickness, 40))", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "tables": [
+    {"name": "trunnion_sizes", "keyInput": "W", "mode": "step", "rows": {"$sizeSteps": "trunnion"}}
   ],
   "primitives": [
-    { "id": "stub", "kind": "pipe", "form": "pipe", "qty": "n_tr",
-      "note": "trunnion pipe", "params": { "nps": "NPS_tr", "schedule": "XS", "L": "L_tr" } },
-    { "id": "cap", "kind": "plate-circle", "form": "plate", "qty": "n_tr",
-      "note": "end cap plate", "params": { "d": "d_cap", "t": "t_cap" } },
-    { "id": "pad", "kind": "plate-rect", "form": "plate", "qty": "n_tr",
-      "note": "reinforcing pad, shell thickness", "params": { "w": "a_pad", "h": "a_pad", "t": "t_shell" } }
+    {"id": "stub", "kind": "pipe", "qty": "n_tr", "note": "stub pipe", "params": {"nps": "NPS_tr", "schedule": "XS", "L": "L_tr"}},
+    {"id": "cap", "kind": "plate-circle", "form": "plate", "qty": "n_tr", "note": "end plate", "params": {"d": "d_cap", "t": "t_cap"}},
+    {"id": "pad", "kind": "plate-rect", "form": "plate", "qty": "n_tr", "note": "reinforcing pad", "params": {"w": "a_pad", "h": "a_pad", "t": "t_pad"}}
   ]
 }

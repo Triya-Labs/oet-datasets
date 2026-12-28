@@ -1,0 +1,29 @@
+{
+  "id": "builtin.tank-anchors",
+  "name": "Tank anchor chairs",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "support",
+  "tags": ["support", "attachment", "tank"],
+  "note": "Anchor chairs on the bottom course: base strip, two gussets and a top plate at each bolt. The number keeps the bolts at most 3 m apart; the chair follows the bolt size, from the skirt chair table. Anchor bolts are not in the weight.",
+  "inputs": [
+    {"name": "Shell_OD", "label": "Shell OD", "unit": "mm", "default": 10000, "binding": "shell.OD", "$source": "vessel (shell.OD); default used only without one"},
+    {"name": "Number_of_anchors", "label": "Number of anchors", "unit": "count", "formula": "max(4, ceil(PI*Shell_OD/3000/4)*4)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "d_bolt", "label": "Bolt dia", "unit": "mm", "default": 30, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "h_g", "label": "Gusset height", "unit": "mm", "default": {"$size": "skirt.h_g"}, "$source": "support_sizes.py chair table by bolt"},
+    {"name": "t_g", "label": "Gusset thickness", "unit": "mm", "default": {"$size": "skirt.t_g"}, "$source": "support_sizes.py chair table by bolt"},
+    {"name": "p_out", "label": "Chair reach", "unit": "mm", "default": {"$size": "skirt.p_out"}, "$source": "support_sizes.py chair table by bolt"},
+    {"name": "l_top", "label": "Top plate length", "unit": "mm", "default": {"$size": "skirt.l_top"}, "$source": "support_sizes.py chair table by bolt"},
+    {"name": "t_top", "label": "Top plate thickness", "unit": "mm", "default": {"$size": "skirt.t_top"}, "$source": "support_sizes.py chair table by bolt"},
+    {"name": "Pad_thickness", "label": "Pad thickness", "unit": "mm", "default": 8, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "tables": [
+    {"name": "tank_chair_sizes", "keyInput": "d_bolt", "mode": "step", "rows": {"$sizeSteps": "tank_chair"}}
+  ],
+  "primitives": [
+    {"id": "gusset", "kind": "plate-rect", "form": "plate", "qty": "2*Number_of_anchors", "note": "gussets", "params": {"w": "p_out", "h": "h_g", "t": "t_g"}},
+    {"id": "top", "kind": "plate-rect", "form": "plate", "qty": "Number_of_anchors", "note": "top plate", "params": {"w": "l_top", "h": "p_out", "t": "t_top"}},
+    {"id": "hole", "kind": "plate-circle", "form": "plate", "qty": "-Number_of_anchors", "note": "bolt hole", "params": {"d": "d_bolt + 6", "t": "t_top"}},
+    {"id": "pad", "kind": "plate-rect", "form": "plate", "qty": "Number_of_anchors", "note": "pad on the shell", "params": {"w": "l_top + 50", "h": "h_g + t_top + 50", "t": "Pad_thickness"}}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "builtin.manway-hinge",
+  "name": "Manhole hinge",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-external",
+  "tags": ["attachment", "nozzle", "hinge"],
+  "note": "Two tabs on the cover and two on the flange with one round pin, and a handle. Sizes from the attachment size tables of the data book for 20 and 24 in manholes to Class 600; other sizes take the nearest row.",
+  "inputs": [
+    {"name": "NPS", "label": "Manhole size", "unit": "none", "default": 24, "binding": "nozzle.NPS", "$source": "vessel (nozzle.NPS); default used only without one"},
+    {"name": "cls", "label": "Flange class", "unit": "count", "default": 150, "binding": "nozzle.cls", "$source": "the nozzle; 150 used only without one"},
+    {"name": "Cover_dia", "label": "Cover dia", "unit": "mm", "formula": "ceil(NPS*25.4*if(cls <= 150, 1.35, if(cls <= 400, 1.5, 1.55))/5)*5", "$source": "flange outside dia, estimate"},
+    {"name": "Pin_dia", "label": "Pin dia", "unit": "mm", "default": 31.75, "$source": "attach.manway-hinge-std"},
+    {"name": "Pin_length", "label": "Pin length", "unit": "mm", "formula": "Cover_dia - 228.6", "$source": "attach.detail-std hinge|pinShorterThanCover"},
+    {"name": "Tab_thickness", "label": "Tab thickness", "unit": "mm", "default": 38.1, "$source": "attach.manway-hinge-std"},
+    {"name": "Tab_width", "label": "Tab width", "unit": "mm", "default": 95.25, "$source": "attach.manway-hinge-std, 2 x tab radius"},
+    {"name": "Tab_length", "label": "Tab length", "unit": "mm", "formula": "177.8 + 38.1 + Tab_width/2", "$source": "attach.detail-std hinge"},
+    {"name": "Handle_dia", "label": "Handle dia", "unit": "mm", "default": {"$detail": "hinge|handleDia"}, "$source": "attach.detail-std hinge|handleDia"}
+  ],
+  "primitives": [
+    {"id": "pin", "kind": "bar", "qty": 1, "note": "pin", "params": {"shape": "round", "d": "Pin_dia", "L": "Pin_length"}},
+    {"id": "tab", "kind": "plate-rect", "form": "plate", "qty": 4, "note": "tabs", "params": {"w": "Tab_width", "h": "Tab_length", "t": "Tab_thickness"}},
+    {"id": "handle", "kind": "bar", "qty": 1, "note": "handle", "params": {"shape": "round", "d": "Handle_dia", "L": "152.4 + 2*76.2"}}
+  ]
+}

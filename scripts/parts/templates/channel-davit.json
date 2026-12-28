@@ -1,0 +1,23 @@
+{
+  "id": "builtin.channel-davit",
+  "name": "Channel cover davit",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-external",
+  "tags": ["attachment", "exchanger", "davit"],
+  "note": "Pipe davit that swings the channel cover: post beside the channel flange, arm over the cover, sleeve and bracket plates. Pipe size by shell diameter for a first weight.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "NPS_davit", "label": "Pipe size", "unit": "none", "formula": "if(Shell_ID <= 600, 2.5, if(Shell_ID <= 900, 3, if(Shell_ID <= 1300, 4, 6)))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Post_length", "label": "Post length", "unit": "mm", "formula": "Shell_ID/2 + 500", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Arm_length", "label": "Arm length", "unit": "mm", "formula": "Shell_ID/2 + 250", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Sleeve_length", "label": "Sleeve length", "unit": "mm", "formula": "max(150, 0.25*Shell_ID)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Bracket_thickness", "label": "Bracket thickness", "unit": "mm", "default": 12, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "pipe", "kind": "pipe", "qty": 1, "note": "post and arm", "params": {"nps": "NPS_davit", "schedule": "80", "L": "Post_length + Arm_length"}},
+    {"id": "sleeve", "kind": "cylinder", "form": "plate", "qty": 1, "note": "sleeve", "params": {"d": "NPS_davit*25.4 + 20", "basis": "ID", "t": 8, "L": "Sleeve_length"}},
+    {"id": "bracket", "kind": "plate-rect", "form": "plate", "qty": 2, "note": "bracket plates", "params": {"w": 200, "h": 150, "t": "Bracket_thickness"}},
+    {"id": "eye", "kind": "bar", "qty": 1, "note": "eye bolt and trolley", "params": {"shape": "round", "d": 25, "L": 500}}
+  ]
+}

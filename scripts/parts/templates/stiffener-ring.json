@@ -1,0 +1,31 @@
+{
+  "id": "builtin.stiffener-ring",
+  "name": "Stiffener rings",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-external",
+  "tags": ["attachment", "ring"],
+  "note": "Rings on the shell against vacuum or external pressure: flat bar, rolled angle or built-up tee. The number follows the length between tangent lines and the distance between rings. Sizes in proportion to the shell for a realistic weight, not a stability calculation: type the rings of your own design.",
+  "inputs": [
+    {"name": "Shell_OD", "label": "Shell OD", "unit": "mm", "default": 2020, "binding": "shell.OD", "$source": "vessel (shell.OD); default used only without one"},
+    {"name": "TL_to_TL", "label": "TL to TL", "unit": "mm", "default": 6000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
+    {"name": "type", "label": "Type", "unit": "count", "default": 1, "$source": "arrangement: 1 flat bar, 2 angle, 3 tee"},
+    {"name": "Distance_between_rings", "label": "Distance between rings", "unit": "mm", "formula": "min(6000, max(2000, 1.5*Shell_OD))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_rings", "label": "Number of rings", "unit": "count", "formula": "max(1, ceil(TL_to_TL/Distance_between_rings) - 1)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ring_width", "label": "Ring width", "unit": "mm", "formula": "max(50, ceil(0.04*Shell_OD/10)*10)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ring_thickness", "label": "Ring thickness", "unit": "mm", "formula": "max(8, ceil(Ring_width/20)*2)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Angle_size", "label": "Angle size", "unit": "mm", "default": 50, "$source": "follows the picked angle (ring_angle_sizes)"},
+    {"name": "Tee_flange_width", "label": "Tee flange width", "unit": "mm", "formula": "max(50, ceil(0.7*Ring_width/10)*10)", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "sections": [
+    {"name": "section", "default": {"$sectionFirst": "ring_angle"}}
+  ],
+  "tables": [
+    {"name": "ring_angle_sizes", "keyInput": "Shell_OD", "mode": "step", "rows": {"$sizeSteps": "ring_angle"}}
+  ],
+  "primitives": [
+    {"id": "ring", "kind": "annulus", "form": "plate", "qty": "if(type == 2, 0, Number_of_rings)", "note": "flat ring, or web of the tee", "params": {"od": "Shell_OD + 2*Ring_width", "id": "Shell_OD", "t": "Ring_thickness"}},
+    {"id": "flange", "kind": "cylinder", "form": "plate", "qty": "if(type == 3, Number_of_rings, 0)", "note": "flange of the tee", "params": {"d": "Shell_OD + 2*Ring_width", "basis": "ID", "t": "Ring_thickness", "L": "Tee_flange_width"}},
+    {"id": "angle", "kind": "section", "qty": "if(type == 2, Number_of_rings, 0)", "note": "rolled angle", "params": {"designation": "section", "L": "PI*(Shell_OD + Angle_size)"}}
+  ]
+}

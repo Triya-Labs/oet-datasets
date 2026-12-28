@@ -1,27 +1,28 @@
 {
   "id": "builtin.lifting-lug",
   "name": "Lifting lugs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "category": "welded-external",
   "tags": ["attachment", "lifting"],
-  "note": "Lifting lugs: per lug a rectangular lug plate less its shackle hole, welded on a reinforcing pad of shell thickness, × n_lugs. Not sized for the load: check the lug design and enter its dimensions. Approximate defaults with no published source.",
+  "note": "Plate lugs with a round top on a reinforcing pad. Sizes come from the empty weight with 1.5 for lifting shock: hole for a shackle pin in double shear at 100 MPa, lug plate at 100 MPa across the hole. For a realistic weight, not a lifting calculation: check the lug design.",
   "inputs": [
-    { "name": "t_shell", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "shell t (binding); pad thickness" },
-    { "name": "n_lugs", "unit": "count", "default": 2, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w", "unit": "mm", "default": 200, "$source": "Tonnage default, no public source (review)" },
-    { "name": "h", "unit": "mm", "default": 250, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t", "unit": "mm", "default": 25, "$source": "Tonnage default, no public source (review)" },
-    { "name": "d_hole", "unit": "mm", "default": 60, "$source": "Tonnage default, no public source (review)" },
-    { "name": "w_pad", "unit": "mm", "default": 300, "$source": "Tonnage default, no public source (review)" },
-    { "name": "h_pad", "unit": "mm", "default": 350, "$source": "Tonnage default, no public source (review)" }
+    {"name": "W", "label": "Empty weight", "unit": "kg", "default": 10000, "binding": "equipment.emptyKg", "$source": "vessel (equipment.emptyKg); default used only without one"},
+    {"name": "Shell_thickness", "label": "Shell thickness", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "vessel (shell.t); default used only without one"},
+    {"name": "n_lugs", "label": "Number of lugs", "unit": "count", "default": 2, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "P", "label": "Load on one lug in kN", "unit": "none", "formula": "1.5*W*9.81/1000/n_lugs", "$source": "empty weight x 1.5 / number of lugs"},
+    {"name": "d_hole", "label": "Hole dia", "unit": "mm", "formula": "max(30, ceil(1.25*sqrt(2000*P/(PI*100))/5)*5)", "$source": "shackle pin in double shear at 100 MPa, x 1.25"},
+    {"name": "w", "label": "Lug width", "unit": "mm", "formula": "3*d_hole", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "h", "label": "Lug height", "unit": "mm", "formula": "ceil(4.5*d_hole/10)*10", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t", "label": "Lug thickness", "unit": "mm", "formula": "max(12, ceil(P*1000/(100*(w - d_hole))/2)*2)", "$source": "tension across the hole at 100 MPa"},
+    {"name": "w_pad", "label": "Pad width", "unit": "mm", "formula": "w + 100", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "h_pad", "label": "Pad height", "unit": "mm", "formula": "ceil(0.6*h/10)*10 + 100", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t_pad", "label": "Pad thickness", "unit": "mm", "formula": "max(8, min(Shell_thickness, 30))", "$source": "Tonnage estimate, no public source (review)"}
   ],
   "primitives": [
-    { "id": "lug", "kind": "plate-rect", "form": "plate", "qty": "n_lugs",
-      "note": "lug plate", "params": { "w": "w", "h": "h", "t": "t" } },
-    { "id": "hole", "kind": "plate-circle", "form": "plate", "qty": "-n_lugs",
-      "note": "shackle hole", "params": { "d": "d_hole", "t": "t" } },
-    { "id": "pad", "kind": "plate-rect", "form": "plate", "qty": "n_lugs",
-      "note": "reinforcing pad, shell thickness", "params": { "w": "w_pad", "h": "h_pad", "t": "t_shell" } }
+    {"id": "lug", "kind": "plate-rect", "form": "plate", "qty": "n_lugs", "note": "lug plate up to the hole centre", "params": {"w": "w", "h": "h - w/2", "t": "t"}},
+    {"id": "top", "kind": "plate-circle", "form": "plate", "qty": "n_lugs/2", "note": "round top, half a disc each", "params": {"d": "w", "t": "t"}},
+    {"id": "hole", "kind": "plate-circle", "form": "plate", "qty": "-n_lugs", "note": "shackle hole", "params": {"d": "d_hole", "t": "t"}},
+    {"id": "pad", "kind": "plate-rect", "form": "plate", "qty": "n_lugs", "note": "reinforcing pad", "params": {"w": "w_pad", "h": "h_pad", "t": "t_pad"}}
   ]
 }

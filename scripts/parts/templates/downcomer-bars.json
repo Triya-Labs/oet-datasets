@@ -1,0 +1,20 @@
+{
+  "id": "builtin.downcomer-bars",
+  "name": "Downcomer bolting bars",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "column", "tray"],
+  "note": "Flat bars welded to the shell that the downcomer plates are bolted to: two bars a downcomer at every tray.",
+  "inputs": [
+    {"name": "Number_of_trays", "label": "Number of trays", "unit": "count", "default": 1, "binding": "trays.count", "$source": "vessel (trays.count); default used only without one"},
+    {"name": "Tray_spacing", "label": "Tray spacing", "unit": "mm", "default": 600, "binding": "trays.spacing", "$source": "vessel (trays.spacing); default used only without one"},
+    {"name": "Downcomers_on_a_tray", "label": "Downcomers on a tray", "unit": "count", "default": 1, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Bar_height", "label": "Bar height", "unit": "mm", "formula": "Tray_spacing + 100", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Bar_width", "label": "Bar width", "unit": "mm", "default": 60, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Bar_thickness", "label": "Bar thickness", "unit": "mm", "default": 10, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "bar", "kind": "bar", "qty": "2*Number_of_trays*Downcomers_on_a_tray", "note": "bolting bars", "params": {"shape": "flat", "w": "Bar_width", "t": "Bar_thickness", "L": "Bar_height"}}
+  ]
+}

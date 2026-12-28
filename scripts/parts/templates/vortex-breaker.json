@@ -1,18 +1,26 @@
 {
   "id": "builtin.vortex-breaker",
-  "name": "Vortex breaker (cross plates)",
-  "version": "1.0.0",
+  "name": "Vortex breaker",
+  "version": "2.0.0",
   "scope": "builtin",
   "category": "welded-internal",
-  "tags": ["internal", "nozzle"],
-  "note": "Cross-plate vortex breaker over an outlet nozzle: two plates of width k_w × nominal size (NPS × 25.4 mm) and height half that width. Proportions are approximate defaults with no published source.",
+  "tags": ["internal", "attachment", "nozzle"],
+  "note": "Over an outlet nozzle. Cross plates: blades as high, and as long from the centre, as the nozzle size (3 or 4 blades). Grating: a grating box three nozzle sizes wide on an angle frame. Blade thickness 1/8 in plus twice the corrosion allowance.",
   "inputs": [
-    { "name": "NPS", "unit": "none", "default": 4, "binding": "nozzle.NPS", "$source": "nozzle NPS (binding); default used only without a nozzle" },
-    { "name": "k_w", "unit": "none", "default": 2, "$source": "Tonnage default, no public source (review)" },
-    { "name": "t", "unit": "mm", "default": 6, "$source": "Tonnage default, no public source (review)" }
+    {"name": "NPS", "label": "Nozzle size", "unit": "none", "default": 4, "binding": "nozzle.NPS", "$source": "vessel (nozzle.NPS); default used only without one"},
+    {"name": "type", "label": "Type", "unit": "count", "default": 1, "$source": "1 cross plates, 2 grating"},
+    {"name": "Number_of_blades", "label": "Number of blades", "unit": "count", "default": 4, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Corrosion_allowance", "label": "Corrosion allowance", "unit": "mm", "default": 3, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Blade_length", "label": "Blade length", "unit": "mm", "formula": "NPS*25.4", "$source": "attach.detail-std vortex-breaker"},
+    {"name": "Blade_height", "label": "Blade height", "unit": "mm", "formula": "NPS*25.4 + 25.4", "$source": "attach.detail-std vortex-breaker"},
+    {"name": "t", "label": "Blade thickness", "unit": "mm", "formula": "3.175 + 2*Corrosion_allowance", "$source": "attach.detail-std vortex-breaker|bladeThk"},
+    {"name": "Box_width", "label": "Box width", "unit": "mm", "formula": "3*NPS*25.4", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Box_height", "label": "Box height", "unit": "mm", "formula": "max(100, NPS*25.4/2)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Grating_weight_per_m2", "label": "Grating weight per m2", "unit": "none", "default": {"$preset": "preset.platform|BAR GRATING 25X5 MM 30X100|kgPerM2"}, "$source": "preset.platform BAR GRATING 25X5 MM 30X100"}
   ],
   "primitives": [
-    { "id": "plate", "kind": "plate-rect", "form": "plate", "qty": 2,
-      "note": "cross plates", "params": { "w": "k_w*NPS*25.4", "h": "k_w*NPS*25.4/2", "t": "t" } }
+    {"id": "plate", "kind": "plate-rect", "form": "plate", "qty": "if(type == 1, Number_of_blades, 0)", "note": "blades", "params": {"w": "Blade_length", "h": "Blade_height", "t": "t"}},
+    {"id": "grating", "kind": "area", "qty": "if(type == 2, 1, 0)", "note": "grating top and four sides", "params": {"kgPerM2": "Grating_weight_per_m2", "areaM2": "(Box_width*Box_width + 4*Box_width*Box_height)/1000000"}},
+    {"id": "frame", "kind": "bar", "qty": "if(type == 2, 1, 0)", "note": "frame, flat 50 x 6", "params": {"shape": "flat", "w": 50, "t": 6, "L": "8*Box_width + 4*Box_height"}}
   ]
 }

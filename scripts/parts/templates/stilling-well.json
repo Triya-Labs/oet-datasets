@@ -1,0 +1,26 @@
+{
+  "id": "builtin.stilling-well",
+  "name": "Stilling well and gauge pipe",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["attachment", "tank"],
+  "note": "Vertical pipe from the roof to near the bottom, with guides on the shell and a foot plate. The slots are not taken off.",
+  "inputs": [
+    {"name": "Shell_height", "label": "Shell height", "unit": "mm", "default": 12000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
+    {"name": "Number_of_wells", "label": "Number of wells", "unit": "count", "default": 1, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "NPS_well", "label": "Pipe size", "unit": "none", "default": 8, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Pipe_length", "label": "Pipe length", "unit": "mm", "formula": "Shell_height + 1000 - 300", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Guides", "label": "Guides", "unit": "count", "formula": "max(1, ceil(Shell_height/6000))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Guide_length", "label": "Guide length", "unit": "mm", "default": 600, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Foot_plate_side", "label": "Foot plate side", "unit": "mm", "formula": "NPS_well*25.4 + 250", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "sections": [
+    {"name": "section", "default": "ISA 75X75X8"}
+  ],
+  "primitives": [
+    {"id": "pipe", "kind": "pipe", "qty": "Number_of_wells", "note": "pipe", "params": {"nps": "NPS_well", "schedule": "STD", "L": "Pipe_length"}},
+    {"id": "guide", "kind": "section", "qty": "2*Number_of_wells*Guides", "note": "guide arms", "params": {"designation": "section", "L": "Guide_length"}},
+    {"id": "foot", "kind": "plate-rect", "form": "plate", "qty": "Number_of_wells", "note": "foot plate", "params": {"w": "Foot_plate_side", "h": "Foot_plate_side", "t": 10}}
+  ]
+}

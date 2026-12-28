@@ -30,9 +30,9 @@ RULES = generate.load_rules(ROOT / "datasets/rules.supports.json")
 # Tonnage expression language (KERNEL §10): functions, if, PI.
 FUNCTIONS = {"sqrt", "abs", "floor", "ceil", "round", "min", "max", "if"}
 RESERVED = FUNCTIONS | {"PI"}
-LABEL_PARAMS = {"basis", "schedule", "designation"}
+LABEL_PARAMS = {"basis", "schedule", "designation", "shape"}
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-NUMBER = re.compile(r"\d+(\.\d+)?([eE][+-]?\d+)?")
+NUMBER = re.compile(r"(?<![A-Za-z0-9_])\d+(\.\d+)?([eE][+-]?\d+)?")
 
 
 def identifiers(expr: str) -> set[str]:
@@ -57,12 +57,12 @@ class Generated(unittest.TestCase):
 
     def test_one_template_per_part(self):
         self.assertEqual([t.name for t in TEMPLATES], [p.name for p in PARTS])
-        self.assertEqual(len(PARTS), 20)
+        self.assertEqual(len(PARTS), 65)
 
     def test_every_default_has_a_stated_source(self):
         for t in TEMPLATES:
             for inp in load(t)["inputs"]:
-                placeholder = isinstance(inp["default"], dict)
+                placeholder = isinstance(inp.get("default"), dict)
                 self.assertTrue(placeholder or inp.get("$source"), f"{t.name} {inp['name']}: no $source")
 
 
@@ -259,6 +259,34 @@ class SupportSizes(unittest.TestCase):
         self.assertEqual(at(30), at(31.75))
 
 
+class AttachmentSizes(unittest.TestCase):
+    """Proportions of attachments and internals, by hand. Their weights are tested in Tonnage."""
+
+    def test_trunnion_by_hand(self):
+        # 6 in XS: 168.275 x 10.973; Z = pi/32 (168.275^4 - 146.329^4)/168.275 = 200 295 mm3; stub 150 long, load at 75
+        # P = 60 x 200 295 / 75 = 160 236 N; two stubs / (1.5 x 9.81) = 21 778 kg -> 21 700
+        row = sizes.trunnion_table()[0]
+        self.assertEqual((row["odMaxMm"], row["values"]["NPS_tr"], row["values"]["L_tr"]), (21700, 6, 150))
+
+    def test_beams_by_span(self):
+        # span / 20 and span / 15, rounded up to a rolled depth: 3000 -> 150; 200. 5000 -> 250; 333 -> 350
+        at = lambda kind, d: next(r for r in sizes.beam_table(kind) if (r["odMaxMm"] or 1e9) >= d)["values"]["section"]  # noqa: E731
+        self.assertEqual((at("beam", 3000), at("heavy_beam", 3000)), ("ISMC 150", "ISMC 200"))
+        self.assertEqual((at("beam", 5000), at("heavy_beam", 5000)), ("ISMB 250", "ISMB 350"))
+
+    def test_formula_defaults(self):
+        self.assertEqual(generate.formula_value("max(1, ceil(L/s) - 1)", {"L": 6000, "s": 2900}), 2)
+        self.assertEqual(generate.formula_value("if(a <= 1, 0.5, 2)", {"a": 1}), 0.5)
+        with self.assertRaises(NameError):
+            generate.formula_value("below + 1", {})
+
+    def test_lifting_lug_by_hand(self):
+        # 10 000 kg on 2 lugs with 1.5: 73.575 kN each. Pin: sqrt(2000 x 73.575/(pi x 100)) = 21.64, x 1.25 = 27.05 -> 30
+        # width 90, height 135 -> 140, thickness 73 575/(100 x 60) = 12.26 -> 14
+        d = {i["name"]: i["default"] for i in load(ROOT / "parts/lifting-lug.json")["inputs"]}
+        self.assertEqual((d["P"], d["d_hole"], d["w"], d["h"], d["t"]), (73.575, 30, 90, 140, 14))
+
+
 class KernelRules(unittest.TestCase):
     """Tonnage KERNEL §15.1 save-time checks, so each part loads with no diagnostics."""
 
@@ -271,6 +299,13 @@ class KernelRules(unittest.TestCase):
                 names = [i["name"] for i in part["inputs"]]
                 self.assertEqual(len(names), len(set(names)), "input names unique")
                 self.assertFalse(set(names) & RESERVED, "input names not reserved")
+                for i in part["inputs"]:
+                    if "formula" in i:
+                        above = set(names[:names.index(i["name"])])
+                        self.assertFalse(identifiers(i["formula"]) - above - RESERVED, f"{i['name']}: formula")
+                        self.assertNotIn("binding", i)
+                if any("formula" in i for i in part["inputs"]):
+                    self.assertTrue(all(i.get("label") for i in part["inputs"]), "every input has a label")
                 sections = [x["name"] for x in part.get("sections", [])]
                 self.assertFalse(set(sections) & set(names), "a section has its own name")
                 self.assertFalse(set(sections) & RESERVED)
@@ -290,6 +325,7 @@ class KernelRules(unittest.TestCase):
                 self.assertEqual(len({t["name"] for t in tables}), len(tables))
                 for t in tables:
                     self.assertIn(t["keyInput"], names)
+                    self.assertNotIn("formula", next(i for i in part["inputs"] if i["name"] == t["keyInput"]))
                     keys = [r["key"] for r in t["rows"]]
                     self.assertEqual(keys, sorted(set(keys)), f"table {t['name']} strictly ascending")
                     for r in t["rows"]:
