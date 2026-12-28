@@ -1,0 +1,25 @@
+{
+  "id": "builtin.foam-chamber",
+  "name": "Foam chambers and piping",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "piping",
+  "tags": ["attachment", "tank"],
+  "note": "Foam chambers at the top course with a riser pipe down the shell and a deflector. The usual number by diameter: 1 to 24 m, 2 to 36 m, 3 to 42 m, 4 to 48 m, 5 to 54 m, 6 to 60 m, then one more for each 465 m2; check it against your fire code. Chamber weight by inlet size from a published data sheet.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 20000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "Shell_height", "label": "Shell height", "unit": "mm", "default": 12000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
+    {"name": "Number_of_chambers", "label": "Number of chambers", "unit": "count", "formula": "if(Shell_ID <= 24400, 1, if(Shell_ID <= 36600, 2, if(Shell_ID <= 42700, 3, if(Shell_ID <= 48800, 4, if(Shell_ID <= 54900, 5, if(Shell_ID <= 61000, 6, 6 + ceil((PI*Shell_ID*Shell_ID/4/1000000 - 2922)/465)))))))", "$source": "usual practice (review)"},
+    {"name": "NPS_foam", "label": "Inlet pipe size", "unit": "none", "default": 4, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Chamber_weight", "label": "Chamber weight", "unit": "kg", "formula": "if(NPS_foam <= 2.5, 34.5, if(NPS_foam <= 3, 49.5, if(NPS_foam <= 4, 72, 110)))", "$source": "NAFFCO foam chamber data sheet: 65 NB 34.5, 80 NB 49.5, 100 NB 72, 150 NB 110 kg"},
+    {"name": "Riser_length", "label": "Riser length", "unit": "mm", "formula": "Shell_height", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Pipe_clips", "label": "Pipe clips", "unit": "count", "formula": "ceil(Shell_height/3000)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Deflector_side", "label": "Deflector side", "unit": "mm", "default": 600, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "chamber", "kind": "fixed", "qty": "Number_of_chambers", "note": "foam chambers", "params": {"kg": "Chamber_weight"}},
+    {"id": "riser", "kind": "pipe", "qty": "Number_of_chambers", "note": "riser pipes", "params": {"nps": "NPS_foam", "schedule": "40", "L": "Riser_length"}},
+    {"id": "deflector", "kind": "plate-rect", "form": "plate", "qty": "Number_of_chambers", "note": "deflectors inside", "params": {"w": "Deflector_side", "h": "Deflector_side", "t": 5}},
+    {"id": "clip", "kind": "plate-rect", "form": "plate", "qty": "Number_of_chambers*Pipe_clips", "note": "pipe clips", "params": {"w": 100, "h": 200, "t": 10}}
+  ]
+}

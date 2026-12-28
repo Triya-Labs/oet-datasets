@@ -1,0 +1,25 @@
+{
+  "id": "builtin.vane-inlet",
+  "name": "Vane inlet device",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "nozzle"],
+  "note": "Row of curved vanes between a top and a bottom plate, tapering away from the nozzle. Worked out from plate for a first weight; type the vendor weight when it is known.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "NPS", "label": "Nozzle size", "unit": "none", "default": 6, "binding": "nozzle.NPS", "$source": "vessel (nozzle.NPS); default used only without one"},
+    {"name": "Vendor_weight", "label": "Vendor weight", "unit": "kg", "default": 0, "$source": "0: worked out from plate"},
+    {"name": "Device_length", "label": "Device length", "unit": "mm", "formula": "0.8*Shell_ID", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Width_at_nozzle", "label": "Width at nozzle", "unit": "mm", "formula": "1.2*NPS*25.4", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Device_height", "label": "Device height", "unit": "mm", "formula": "NPS*25.4 + 50", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_vanes", "label": "Number of vanes", "unit": "count", "formula": "2*max(3, ceil(Device_length/250))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Vane_width", "label": "Vane width", "unit": "mm", "default": 150, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t", "label": "Plate thickness", "unit": "mm", "default": 4, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "plates", "kind": "plate-polygon", "form": "plate", "qty": "if(Vendor_weight > 0, 0, 2)", "note": "top and bottom plate, tapered to a quarter", "params": {"points": [[0, 0], ["Device_length", 0], ["Device_length", "Width_at_nozzle/4"], [0, "Width_at_nozzle"]], "t": "t"}},
+    {"id": "vane", "kind": "plate-rect", "form": "plate", "qty": "if(Vendor_weight > 0, 0, Number_of_vanes)", "note": "vanes", "params": {"w": "Vane_width", "h": "Device_height", "t": "t"}},
+    {"id": "vendor", "kind": "fixed", "qty": "if(Vendor_weight > 0, 1, 0)", "note": "vendor weight", "params": {"kg": "Vendor_weight"}}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "builtin.stacking-saddles",
+  "name": "Stacking saddles for two exchangers",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "support",
+  "tags": ["support", "attachment", "exchanger"],
+  "note": "Saddles between two exchangers stacked one on the other: on each saddle position a bracket on the lower shell and one under the upper shell, bolted together. Plate sizes are those of the saddles for the same diameter. Put them on one of the two exchangers only.",
+  "inputs": [
+    {"name": "D", "label": "Shell OD", "unit": "mm", "default": 2020, "binding": "shell.OD", "$source": "vessel (shell.OD); default used only without one"},
+    {"name": "t_shell", "label": "Shell thickness", "unit": "mm", "default": 10, "binding": "shell.t", "$source": "vessel (shell.t); default used only without one"},
+    {"name": "Saddle_positions", "label": "Saddle positions", "unit": "count", "default": 2, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "w_s", "label": "Saddle width", "unit": "mm", "default": {"$size": "saddle.w_s"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "t_p", "label": "Web thickness", "unit": "mm", "default": {"$size": "saddle.t_p"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "t_base", "label": "Base thickness", "unit": "mm", "default": {"$size": "saddle.t_base"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "n_ribs", "label": "Number of ribs", "unit": "count", "default": {"$size": "saddle.n_ribs"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "w_rib", "label": "Rib width", "unit": "mm", "default": {"$size": "saddle.w_rib"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "w_wear", "label": "Wear plate width", "unit": "mm", "default": {"$size": "saddle.w_wear"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "t_wear", "label": "Wear plate thickness", "unit": "mm", "default": {"$size": "saddle.t_wear"}, "$source": "support_sizes.py saddle table by shell OD"},
+    {"name": "h_gap", "label": "Shell to joint", "unit": "mm", "default": 100, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "k_chord", "label": "Chord factor", "unit": "none", "default": {"$arc": {"value": "k_chord", "at": {"$rule": "SADDLE WEAR PLATE ARC"}}}, "$source": "geometry of a 120 degree arc"},
+    {"name": "k_mean", "label": "Mean height factor", "unit": "none", "default": {"$arc": {"value": "k_mean", "at": {"$rule": "SADDLE WEAR PLATE ARC"}}}, "$source": "geometry of a 120 degree arc"}
+  ],
+  "tables": [
+    {"name": "saddle_sizes", "keyInput": "D", "mode": "step", "rows": {"$sizeSteps": "stacking"}}
+  ],
+  "primitives": [
+    {"id": "wear", "kind": "plate-rect", "form": "plate", "qty": "2*Saddle_positions", "note": "wear plates", "params": {"w": "PI*D/3 + D/10", "h": "w_wear", "t": "if(t_wear > 0, t_wear, min(max(t_shell, 8), 18))"}},
+    {"id": "web", "kind": "plate-rect", "form": "plate", "qty": "2*Saddle_positions", "note": "webs", "params": {"w": "k_chord*D", "h": "h_gap + k_mean*D", "t": "t_p"}},
+    {"id": "base", "kind": "plate-rect", "form": "plate", "qty": "2*Saddle_positions", "note": "bolting plates", "params": {"w": "k_chord*D", "h": "w_s", "t": "t_base"}},
+    {"id": "rib", "kind": "plate-rect", "form": "plate", "qty": "2*Saddle_positions*n_ribs", "note": "ribs", "params": {"w": "w_rib", "h": "h_gap + k_mean*D", "t": "t_p"}}
+  ]
+}

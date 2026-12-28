@@ -1,19 +1,18 @@
 {
   "id": "builtin.tray-support-ring",
   "name": "Tray support ring",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "builtin",
   "category": "welded-internal",
   "tags": ["internal", "tray"],
-  "note": "A flat ring welded inside the shell to carry a tray, radial width w and thickness t (Tonnage KERNEL §5 defaults 60 mm and 10 mm), × n rings. Bolting bar and clamps are not included.",
+  "note": "A flat ring welded to the shell inside.",
   "inputs": [
-    { "name": "D", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "shell ID (binding); default used only without a shell" },
-    { "name": "n", "unit": "count", "default": 1, "$source": "one ring per instance unless entered" },
-    { "name": "w", "unit": "mm", "default": 60, "$source": "Tonnage KERNEL §5 (tray support ring w default 60 mm)" },
-    { "name": "t", "unit": "mm", "default": 10, "$source": "Tonnage KERNEL §5 (tray support ring t 10 mm)" }
+    {"name": "D", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "n", "label": "Number of rings", "unit": "count", "default": 1, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "w", "label": "Ring width", "unit": "mm", "default": 60, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t", "label": "Ring thickness", "unit": "mm", "default": 10, "$source": "Tonnage estimate, no public source (review)"}
   ],
   "primitives": [
-    { "id": "ring", "kind": "annulus", "form": "plate", "qty": "n",
-      "note": "ring inside the shell ID", "params": { "od": "D", "id": "D - 2*w", "t": "t" } }
+    {"id": "ring", "kind": "annulus", "form": "plate", "qty": "n", "note": "ring", "params": {"od": "D", "id": "D - 2*w", "t": "t"}}
   ]
 }

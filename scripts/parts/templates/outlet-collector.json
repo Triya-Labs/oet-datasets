@@ -1,0 +1,22 @@
+{
+  "id": "builtin.outlet-collector",
+  "name": "Outlet collector",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "reactor", "nozzle"],
+  "note": "Slotted basket over the bottom outlet that keeps the ceramic balls in: drum, top disc and ribs. The slots take off the open share.",
+  "inputs": [
+    {"name": "NPS", "label": "Nozzle size", "unit": "none", "default": 6, "binding": "nozzle.NPS", "$source": "vessel (nozzle.NPS); default used only without one"},
+    {"name": "Basket_dia", "label": "Basket dia", "unit": "mm", "formula": "2*NPS*25.4 + 100", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Basket_height", "label": "Basket height", "unit": "mm", "formula": "0.75*Basket_dia", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t", "label": "Plate thickness", "unit": "mm", "formula": "if(NPS <= 8, 10, 12)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Open_share", "label": "Open share", "unit": "none", "default": 0.25, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_ribs", "label": "Number of ribs", "unit": "count", "default": 4, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "drum", "kind": "cylinder", "form": "plate", "qty": "1 - Open_share", "note": "slotted drum", "params": {"d": "Basket_dia", "basis": "OD", "t": "t", "L": "Basket_height"}},
+    {"id": "top", "kind": "plate-circle", "form": "plate", "qty": 1, "note": "top disc", "params": {"d": "Basket_dia", "t": "t"}},
+    {"id": "rib", "kind": "plate-rect", "form": "plate", "qty": "Number_of_ribs", "note": "ribs inside", "params": {"w": "Basket_dia/4", "h": "Basket_height", "t": "t"}}
+  ]
+}

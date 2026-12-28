@@ -1,0 +1,27 @@
+{
+  "id": "builtin.tray-beams",
+  "name": "Tray support beams",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "column", "tray"],
+  "note": "Main beams under the trays, from 2.5 m diameter up, with a bearing seat at each end. Beam depth about 1/20 of the span: for a realistic weight, not a deflection check.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "Number_of_trays", "label": "Number of trays", "unit": "count", "default": 1, "binding": "trays.count", "$source": "vessel (trays.count); default used only without one"},
+    {"name": "Beams_under_a_tray", "label": "Beams under a tray", "unit": "count", "formula": "if(Shell_ID <= 2500, 0, if(Shell_ID <= 5000, 1, 2))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Beam_length", "label": "Beam length", "unit": "mm", "formula": "if(Beams_under_a_tray > 1, 0.92, 1)*Shell_ID", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Seat_side", "label": "Seat side", "unit": "mm", "default": 150, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Seat_thickness", "label": "Seat thickness", "unit": "mm", "default": 12, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "sections": [
+    {"name": "section", "default": {"$sectionFirst": "beam"}}
+  ],
+  "tables": [
+    {"name": "beam_sizes", "keyInput": "Shell_ID", "mode": "step", "rows": {"$sizeSteps": "beam"}}
+  ],
+  "primitives": [
+    {"id": "beam", "kind": "section", "qty": "Number_of_trays*Beams_under_a_tray", "note": "beams", "params": {"designation": "section", "L": "Beam_length"}},
+    {"id": "seat", "kind": "plate-rect", "form": "plate", "qty": "4*Number_of_trays*Beams_under_a_tray", "note": "seat plate and rib at each end", "params": {"w": "Seat_side", "h": "Seat_side", "t": "Seat_thickness"}}
+  ]
+}

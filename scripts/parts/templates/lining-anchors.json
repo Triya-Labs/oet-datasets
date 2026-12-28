@@ -1,0 +1,22 @@
+{
+  "id": "builtin.lining-anchors",
+  "name": "Lining anchors",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "lining"],
+  "note": "V-shaped wire anchors for a refractory or castable lining, in a square pitch. The lining itself is a layer on the Insulation tab.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "TL_to_TL", "label": "TL to TL", "unit": "mm", "default": 6000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
+    {"name": "Lining_thickness", "label": "Lining thickness", "unit": "mm", "default": 100, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Lined_length", "label": "Lined length", "unit": "mm", "formula": "TL_to_TL", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Anchor_pitch", "label": "Anchor pitch", "unit": "mm", "formula": "max(150, 2*Lining_thickness)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Wire_dia", "label": "Wire dia", "unit": "mm", "formula": "if(Lining_thickness <= 75, 6, 8)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Wire_length", "label": "Wire length", "unit": "mm", "formula": "2*0.8*Lining_thickness + 50", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_anchors", "label": "Number of anchors", "unit": "count", "formula": "ceil(PI*Shell_ID*Lined_length/(Anchor_pitch*Anchor_pitch))", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "anchor", "kind": "bar", "qty": "Number_of_anchors", "note": "anchors", "params": {"shape": "round", "d": "Wire_dia", "L": "Wire_length"}}
+  ]
+}

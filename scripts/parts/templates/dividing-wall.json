@@ -1,0 +1,22 @@
+{
+  "id": "builtin.dividing-wall",
+  "name": "Dividing wall",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "column"],
+  "note": "Flat wall across the column from shell to shell, with an edge bar on each side and flat stiffeners.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "TL_to_TL", "label": "TL to TL", "unit": "mm", "default": 6000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
+    {"name": "Wall_height", "label": "Wall height", "unit": "mm", "formula": "0.4*TL_to_TL", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t", "label": "Wall thickness", "unit": "mm", "formula": "if(Shell_ID <= 2500, 8, 10)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Stiffener_spacing", "label": "Stiffener spacing", "unit": "mm", "default": 750, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_stiffeners", "label": "Number of stiffeners", "unit": "count", "formula": "max(0, ceil(Wall_height/Stiffener_spacing) - 1)", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "wall", "kind": "plate-rect", "form": "plate", "qty": 1, "note": "wall", "params": {"w": "Shell_ID", "h": "Wall_height", "t": "t"}},
+    {"id": "edge", "kind": "bar", "qty": 2, "note": "edge bars, flat 60 x 10", "params": {"shape": "flat", "w": 60, "t": 10, "L": "Wall_height"}},
+    {"id": "stiffener", "kind": "bar", "qty": "Number_of_stiffeners", "note": "stiffeners, flat 75 x 10", "params": {"shape": "flat", "w": 75, "t": 10, "L": "0.95*Shell_ID"}}
+  ]
+}

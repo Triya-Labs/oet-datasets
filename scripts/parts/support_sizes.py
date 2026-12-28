@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Choose the default sizes of the built-in saddles, legs and support lugs, by shell OD.
+"""Choose the default sizes of the built-in saddles, legs, support lugs, beams, rings and trunnions.
 
 Usage: python -I scripts/parts/support_sizes.py     (prints the tables; generate.py puts them into the parts)
 
@@ -236,10 +236,77 @@ def skirt_table() -> list[dict]:
     return merged(out)
 
 
+def tank_chair_table() -> list[dict]:
+    """The same chairs without the base ring, for the anchors of a tank."""
+    names = ("p_out", "h_g", "t_g", "l_top", "t_top")
+    return merged([(r["odMaxMm"], {k: r["values"][k] for k in names}) for r in skirt_table()])
+
+
+def stacking_table() -> list[dict]:
+    """The saddle sizes that a saddle between two stacked exchangers shares with one on the ground."""
+    names = ("w_s", "t_p", "t_base", "n_ribs", "w_rib", "w_wear", "t_wear")
+    return merged([(r["odMaxMm"], {k: r["values"][k] for k in names}) for r in saddle_table()])
+
+
+# ---- attachments and internals ---------------------------------------------------------------------------------
+# Estimating proportions, not strength checks: they give a realistic weight where the engineer has not typed a size.
+
+BEAM_SPANS = [2000, 3000, 4000, 5000, 6000, 7000, 8000]      # upper bounds, mm; the last class is open
+BEAM_DEPTH = {"beam": 20, "heavy_beam": 15}                  # span / depth: trays and demisters; catalyst beds
+SHOCK = 1.5                                                  # on the lifted weight
+TRUNNION_BENDING = 60.0                                      # MPa in the pipe stub: low, because the shell under it governs
+
+
+def section_depth(designation: str) -> int:
+    return int(designation.split()[1])
+
+
+def beam_section(depth: float) -> str:
+    """The shallowest medium channel up to 200, or medium beam above, that is at least `depth` mm deep."""
+    names = [r["designation"] for r in rows("section.is")]
+    fit = [n for n in names if (n.startswith("ISMC ") and "@" not in n and section_depth(n) <= 200)
+           or (n.startswith("ISMB ") and "@" not in n and section_depth(n) >= 250)]
+    fit.sort(key=section_depth)
+    return next((n for n in fit if section_depth(n) >= depth), fit[-1])
+
+
+def beam_table(kind: str) -> list[dict]:
+    ratio = BEAM_DEPTH[kind]
+    spans: list[float | None] = [*BEAM_SPANS, None]
+    return merged([(s, {"section": beam_section((s or 10000) / ratio)}) for s in spans])
+
+
+RING_ANGLES = [(2000, "ISA 65X65X6"), (3000, "ISA 75X75X8"), (4500, "ISA 100X100X10"), (None, "ISA 150X150X12")]
+
+
+def ring_angle_table() -> list[dict]:
+    """Rolled angle rings, a leg of about 1/30 of the shell OD."""
+    known = {r["designation"] for r in rows("section.is")}
+    if not {a for _, a in RING_ANGLES} <= known:
+        raise KeyError("a ring angle is not in section.is")
+    return merged([(od, {"Angle_size": int(a.split()[1].split("X")[0]), "section": a}) for od, a in RING_ANGLES])
+
+
+def trunnion_table() -> list[dict]:
+    """Two pipe stubs (XS) by the empty weight they lift: sling at mid length, bending at TRUNNION_BENDING."""
+    walls = {r["nps"]: (r["odMm"], r["wallMm"]) for r in rows("pipe.b36") if r["schedule"] == "XS"}
+    tens = lambda v: math.ceil(v / 10) * 10  # noqa: E731
+    out = []
+    for nps in ("6", "8", "10", "12", "14", "16", "18", "20", "24"):
+        od, wall = walls[nps]
+        z = math.pi / 32 * (od ** 4 - (od - 2 * wall) ** 4) / od
+        length = max(150, tens(0.75 * od))
+        load = TRUNNION_BENDING * z / (length / 2)                                   # N on one stub
+        weight = math.floor(2 * load / (SHOCK * G) / 100) * 100
+        out.append((weight, {"NPS_tr": int(nps), "L_tr": length, "d_cap": tens(od + 50), "t_cap": 12 if od < 250 else 16 if od < 450 else 20,
+                             "a_pad": tens(1.5 * od)}))
+    return merged(out)
+
+
 # ---- tables ----------------------------------------------------------------------------------------------------
 
 def merged(classes: list[tuple[float | None, dict]]) -> list[dict]:
-    """[{odMaxMm, values}] (skirt: bolt diameter), neighbouring equal classes joined; the last class is open-ended."""
+    """[{odMaxMm, values}] (skirt: bolt diameter; trunnion: empty weight in kg), neighbouring equal classes joined; the last class is open-ended."""
     out: list[dict] = []
     for od, values in classes:
         if out and out[-1]["values"] == values:
@@ -252,11 +319,13 @@ def merged(classes: list[tuple[float | None, dict]]) -> list[dict]:
 
 def sizes() -> dict:
     return {"saddle": saddle_table(), "leg": leg_table(),
-            "lug": merged([(od, lug_values(od)) for od in OD_CLASSES]), "skirt": skirt_table()}
+            "lug": merged([(od, lug_values(od)) for od in OD_CLASSES]), "skirt": skirt_table(),
+            "stacking": stacking_table(), "tank_chair": tank_chair_table(), "trunnion": trunnion_table(),
+            "ring_angle": ring_angle_table(), **{k: beam_table(k) for k in BEAM_DEPTH}}
 
 
 if __name__ == "__main__":
     for part, table in sizes().items():
         for row in table:
-            print(part, f"OD <= {row['odMaxMm'] or 'any'}", row["values"])
+            print(part, f"up to {row['odMaxMm'] or 'any'}", row["values"])
     sys.exit(0)

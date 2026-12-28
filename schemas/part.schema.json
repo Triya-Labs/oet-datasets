@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "OET parametric part (Tonnage DATA-MODEL §6, schema v4)",
+  "title": "OET parametric part (Tonnage DATA-MODEL §6, schema v5)",
   "type": "object",
   "required": ["id", "name", "version", "scope", "inputs", "primitives", "category", "tags"],
   "additionalProperties": false,
@@ -23,9 +23,12 @@
           "name": { "$ref": "#/$defs/identifier" },
           "unit": { "enum": ["mm", "kg", "count", "deg", "none"] },
           "default": { "type": "number" },
+          "label": { "description": "Name an engineer reads", "type": "string", "minLength": 1 },
+          "formula": { "description": "Worked out from the other inputs until a value is typed", "type": "string", "minLength": 1 },
           "binding": {
-            "enum": ["shell.ID", "shell.OD", "shell.t", "element.ID", "element.OD", "element.t", "nozzle.NPS",
-              "equipment.emptyKg", "equipment.operatingKg"]
+            "enum": ["shell.ID", "shell.OD", "shell.t", "element.ID", "element.OD", "element.t", "nozzle.NPS", "nozzle.cls",
+              "equipment.emptyKg", "equipment.operatingKg", "body.length", "insulation.t", "tubes.length",
+              "trays.count", "trays.spacing", "skirt.OD", "skirt.length"]
           }
         }
       }
@@ -80,7 +83,7 @@
           "id": { "type": "string", "minLength": 1 },
           "kind": {
             "enum": ["plate-rect", "plate-circle", "plate-polygon", "annulus", "cylinder", "cone", "sphere-zone",
-              "torus", "revolve", "extrude", "pipe", "tube", "section", "fixed", "area", "volume"]
+              "torus", "revolve", "extrude", "pipe", "tube", "section", "bar", "head", "helicoid", "fixed", "area", "volume"]
           },
           "params": {
             "type": "object",

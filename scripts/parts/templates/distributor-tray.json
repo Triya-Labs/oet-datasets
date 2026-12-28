@@ -1,0 +1,35 @@
+{
+  "id": "builtin.distributor-tray",
+  "name": "Distributor tray",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["internal", "reactor"],
+  "note": "Deck plate with risers (caps or chimneys) on a ring and beams, above a catalyst bed.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 2000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "t", "label": "Deck thickness", "unit": "mm", "default": 8, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_risers", "label": "Number of risers", "unit": "count", "formula": "ceil(PI*Shell_ID*Shell_ID/4/40000)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "NPS_riser", "label": "Riser pipe size", "unit": "none", "default": 2, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Riser_height", "label": "Riser height", "unit": "mm", "default": 250, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Cap_dia", "label": "Cap dia", "unit": "mm", "formula": "NPS_riser*25.4 + 50", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ring_width", "label": "Ring width", "unit": "mm", "default": 60, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ring_thickness", "label": "Ring thickness", "unit": "mm", "default": 12, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Number_of_beams", "label": "Number of beams", "unit": "count", "formula": "max(0, ceil(Shell_ID/1500) - 1)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Beam_length", "label": "Beam length", "unit": "mm", "formula": "if(Number_of_beams > 1, 0.92, 1)*Shell_ID", "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "sections": [
+    {"name": "section", "default": {"$sectionFirst": "beam"}}
+  ],
+  "tables": [
+    {"name": "beam_sizes", "keyInput": "Shell_ID", "mode": "step", "rows": {"$sizeSteps": "beam"}}
+  ],
+  "primitives": [
+    {"id": "deck", "kind": "plate-circle", "form": "plate", "qty": 1, "note": "deck", "params": {"d": "Shell_ID - 50", "t": "t"}},
+    {"id": "hole", "kind": "plate-circle", "form": "plate", "qty": "-Number_of_risers", "note": "riser holes", "params": {"d": "NPS_riser*25.4 + 9", "t": "t"}},
+    {"id": "riser", "kind": "pipe", "qty": "Number_of_risers", "note": "risers", "params": {"nps": "NPS_riser", "schedule": "40", "L": "Riser_height"}},
+    {"id": "cap", "kind": "plate-circle", "form": "plate", "qty": "Number_of_risers", "note": "riser caps", "params": {"d": "Cap_dia", "t": 4}},
+    {"id": "ring", "kind": "annulus", "form": "plate", "qty": 1, "note": "support ring", "params": {"od": "Shell_ID", "id": "Shell_ID - 2*Ring_width", "t": "Ring_thickness"}},
+    {"id": "beam", "kind": "section", "qty": "Number_of_beams", "note": "beams", "params": {"designation": "section", "L": "Beam_length"}}
+  ]
+}

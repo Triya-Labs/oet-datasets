@@ -15,7 +15,13 @@ states as a rule is not typed in a template but read here from datasets/rules.su
   {"$arcSteps": {"from", "to", "step"}}  → step rows key a → all saddle arc factors at a
   {"$size": "<part>.<name>"}             → the first row's value in support_sizes.py's table for that part
   {"$sizeSteps": "<part>"}               → that whole table as step rows (a steel section goes in the row's `sections`)
+  {"$sectionFirst": "<part>"}            → the steel section in the first row of that table
+  {"$detail": "<item>|<dimension>"}      → one dimension of attach.detail-std, mm
+  {"$preset": "<dataset>|<key>|<column>"}→ one cell of a dataset row
   {"$sinPi": n}, {"$baySteps": {from,to}}→ distance between neighbours of n legs on a circle, per diameter: sin(180°/n)
+
+An input with a `formula` and no default gets the value of its formula at the other inputs' defaults, so the default is never
+a second, differing opinion.
 
 `$source` on an input says where its default comes from; it is stripped from the part and listed in REVIEW.md.
 Deterministic; prints one line per part written.
@@ -25,6 +31,7 @@ from __future__ import annotations
 import json
 import math
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -79,6 +86,24 @@ def arc_factors(deg: float) -> dict[str, float]:
 SIZES = support_sizes.sizes()
 
 
+def cell(dataset: str, key: str, column: str):
+    for r in support_sizes.rows(dataset):
+        if r["key"] == key:
+            return r[column]
+    raise KeyError(f"{dataset} has no row {key!r}")
+
+
+FORMULA_ENV = {"__builtins__": {}, "PI": math.pi, "sqrt": math.sqrt, "abs": abs, "floor": math.floor, "ceil": math.ceil,
+               "min": min, "max": max, "iff": lambda c, a, b: a if c else b}
+
+
+def formula_value(formula: str, values: dict) -> float:
+    """Value of one of our own template formulas (KERNEL §10 language, the functions above)."""
+    v = eval(re.sub(r"\bif\(", "iff(", formula), dict(FORMULA_ENV), dict(values))  # noqa: S307 (our own committed text)
+    v = round(float(v), 4)
+    return int(v) if v == int(v) else v
+
+
 def resolve(value, rules: dict, sources: list[str]):
     """Replace placeholders in a template value; records the rule keys used in `sources`."""
     if isinstance(value, dict):
@@ -112,6 +137,16 @@ def resolve(value, rules: dict, sources: list[str]):
             part, name = value["$size"].split(".")
             sources.append(f"support_sizes.py {part} table by shell OD")
             return SIZES[part][0]["values"][name]
+        if "$sectionFirst" in value:
+            first = SIZES[value["$sectionFirst"]][0]["values"]
+            return next(v for v in first.values() if isinstance(v, str))
+        if "$detail" in value:
+            sources.append(f"attach.detail-std {value['$detail']}")
+            return cell("attach.detail-std", value["$detail"], "valueMm")
+        if "$preset" in value:
+            dataset, key, column = value["$preset"].split("|")
+            sources.append(f"{dataset} {key}")
+            return cell(dataset, key, column)
         if "$sizeSteps" in value:
             out, key = [], 0
             for r in SIZES[value["$sizeSteps"]]:
@@ -127,6 +162,8 @@ def resolve(value, rules: dict, sources: list[str]):
     return value
 
 
+INPUT_KEYS = ["name", "label", "unit", "default", "binding", "formula"]
+SECTION_SOURCE = "a size table of the part, or the first choice of the template"
 PART_KEYS = ["id", "name", "version", "scope", "inputs", "sections", "tables", "primitives", "category", "tags", "note"]
 
 
@@ -134,16 +171,25 @@ def build(template: dict, rules: dict) -> tuple[dict, list[tuple[str, object, st
     """One part from one template, plus (input, default, source) rows for REVIEW.md."""
     review = []
     inputs = []
+    values: dict[str, float] = {}
     for inp in template["inputs"]:
         sources: list[str] = []
         clean = {k: resolve(v, rules, sources) for k, v in inp.items() if k != "$source"}
+        if clean.get("formula") and "default" not in clean:
+            # formulas may only use inputs above them here, so every template reads from top to bottom
+            clean["default"] = formula_value(clean["formula"], values)
+        clean = {k: clean[k] for k in INPUT_KEYS if k in clean}
+        values[clean["name"]] = clean["default"]
         inputs.append(clean)
-        review.append((clean["name"], clean["default"], inp.get("$source") or "; ".join(sources)))
+        why = inp.get("$source") or "; ".join(sources)
+        if clean.get("formula"):
+            why = f"formula {clean['formula']}; {why}"
+        review.append((clean["name"], clean["default"], why))
     part = dict(template)
     part["inputs"] = inputs
     if "sections" in part:
         part["sections"] = resolve(part["sections"], rules, [])
-        review += [(x["name"], x["default"], "support_sizes.py leg table by shell OD") for x in part["sections"]]
+        review += [(x["name"], x["default"], SECTION_SOURCE) for x in part["sections"]]
     if "tables" in part:
         part["tables"] = resolve(part["tables"], rules, [])
     part = {k: part[k] for k in PART_KEYS if k in part}

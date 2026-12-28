@@ -1,0 +1,32 @@
+{
+  "id": "builtin.pipe-guide",
+  "name": "Pipe guides",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-external",
+  "tags": ["attachment", "pipe-support"],
+  "note": "Guides that steady a vertical pipe on the shell: a clip bolted to an outer bar or channel, and a pipe clamp. Sizes from the attachment size tables of the data book, by pipe size and distance from the shell; the clamp is a flat bar 50 x 6 around the pipe (estimate).",
+  "inputs": [
+    {"name": "TL_to_TL", "label": "TL to TL", "unit": "mm", "default": 6000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
+    {"name": "Insulation_thickness", "label": "Insulation thickness", "unit": "mm", "default": 0, "binding": "insulation.t", "$source": "vessel (insulation.t); default used only without one"},
+    {"name": "NPS_pipe", "label": "Pipe size", "unit": "none", "default": 6, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Shell_to_pipe", "label": "Shell to pipe", "unit": "mm", "formula": "max(300, Insulation_thickness + 150)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Pipe_length", "label": "Pipe length on the shell", "unit": "mm", "formula": "TL_to_TL", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "type", "label": "Outer member", "unit": "count", "default": 1, "$source": "attach.pipe-guide-std: 1 flat bar, 2 channel"},
+    {"name": "span", "label": "Greatest spacing", "unit": "mm", "default": 6000, "$source": "attach.pipe-guide-std"},
+    {"name": "Number_of_guides", "label": "Number of guides", "unit": "count", "formula": "max(1, ceil(Pipe_length/span))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Clip_width", "label": "Clip width", "unit": "mm", "default": 76.2, "$source": "attach.pipe-guide-std"},
+    {"name": "Clip_thickness", "label": "Clip thickness", "unit": "mm", "default": 12.7, "$source": "attach.pipe-guide-std"},
+    {"name": "Clip_length", "label": "Clip length", "unit": "mm", "default": 209.55, "$source": "attach.detail-std pipe-guide"},
+    {"name": "Outer_length", "label": "Outer length", "unit": "mm", "formula": "Shell_to_pipe - 69.85 + 38.1", "$source": "attach.detail-std pipe-guide"}
+  ],
+  "sections": [
+    {"name": "section", "default": "C6X8.2"}
+  ],
+  "primitives": [
+    {"id": "clip", "kind": "plate-rect", "form": "plate", "qty": "Number_of_guides", "note": "clip on the shell", "params": {"w": "Clip_width", "h": "Clip_length", "t": "Clip_thickness"}},
+    {"id": "outer", "kind": "plate-rect", "form": "plate", "qty": "if(type == 1, Number_of_guides, 0)", "note": "outer flat bar", "params": {"w": "Clip_width", "h": "Outer_length", "t": "Clip_thickness"}},
+    {"id": "channel", "kind": "section", "qty": "if(type == 2, Number_of_guides, 0)", "note": "outer channel", "params": {"designation": "section", "L": "Outer_length"}},
+    {"id": "clamp", "kind": "bar", "qty": "Number_of_guides", "note": "pipe clamp", "params": {"shape": "flat", "w": 50, "t": 6, "Dm": "NPS_pipe*25.4 + 20"}}
+  ]
+}

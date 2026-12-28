@@ -1,0 +1,20 @@
+{
+  "id": "builtin.nameplate-bracket",
+  "name": "Nameplate bracket",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-external",
+  "tags": ["attachment", "small"],
+  "note": "Face plate for the nameplate on one web that stands clear of the insulation.",
+  "inputs": [
+    {"name": "Insulation_thickness", "label": "Insulation thickness", "unit": "mm", "default": 0, "binding": "insulation.t", "$source": "vessel (insulation.t); default used only without one"},
+    {"name": "Plate_length", "label": "Plate length", "unit": "mm", "default": 200, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Plate_height", "label": "Plate height", "unit": "mm", "default": 150, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Projection", "label": "Projection", "unit": "mm", "formula": "max(76.2, Insulation_thickness + 25.4, Plate_length/2)", "$source": "attach.detail-std nameplate-bracket"},
+    {"name": "Plate_thickness", "label": "Plate thickness", "unit": "mm", "default": {"$detail": "nameplate-bracket|thk"}, "$source": "attach.detail-std nameplate-bracket|thk"}
+  ],
+  "primitives": [
+    {"id": "face", "kind": "plate-rect", "form": "plate", "qty": 1, "note": "face plate", "params": {"w": "Plate_length", "h": "Plate_height", "t": "Plate_thickness"}},
+    {"id": "web", "kind": "plate-rect", "form": "plate", "qty": 1, "note": "web", "params": {"w": "Projection", "h": "Plate_height", "t": "Plate_thickness"}}
+  ]
+}

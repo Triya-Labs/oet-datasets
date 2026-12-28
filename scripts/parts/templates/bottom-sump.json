@@ -1,0 +1,23 @@
+{
+  "id": "builtin.bottom-sump",
+  "name": "Bottom sump",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "category": "welded-internal",
+  "tags": ["attachment", "tank"],
+  "note": "Round drain sump in the tank bottom: wall, floor and a reinforcing ring on the bottom plates.",
+  "inputs": [
+    {"name": "Shell_ID", "label": "Shell ID", "unit": "mm", "default": 20000, "binding": "shell.ID", "$source": "vessel (shell.ID); default used only without one"},
+    {"name": "Number_of_sumps", "label": "Number of sumps", "unit": "count", "default": 1, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Sump_dia", "label": "Sump dia", "unit": "mm", "formula": "if(Shell_ID <= 15000, 600, if(Shell_ID <= 30000, 900, 1200))", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Sump_depth", "label": "Sump depth", "unit": "mm", "formula": "if(Sump_dia <= 600, 300, 600)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "t", "label": "Wall thickness", "unit": "mm", "default": 10, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ring_width", "label": "Ring width", "unit": "mm", "default": 150, "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ring_thickness", "label": "Ring thickness", "unit": "mm", "default": 8, "$source": "Tonnage estimate, no public source (review)"}
+  ],
+  "primitives": [
+    {"id": "wall", "kind": "cylinder", "form": "plate", "qty": "Number_of_sumps", "note": "wall", "params": {"d": "Sump_dia", "basis": "ID", "t": "t", "L": "Sump_depth"}},
+    {"id": "floor", "kind": "plate-circle", "form": "plate", "qty": "Number_of_sumps", "note": "floor", "params": {"d": "Sump_dia + 2*t", "t": "t"}},
+    {"id": "ring", "kind": "annulus", "form": "plate", "qty": "Number_of_sumps", "note": "reinforcing ring", "params": {"od": "Sump_dia + 2*t + 2*Ring_width", "id": "Sump_dia + 2*t", "t": "Ring_thickness"}}
+  ]
+}
