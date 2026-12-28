@@ -39,6 +39,8 @@ VERSION = "1.0.0"
 RETRIEVED = "2026-12-01"
 UNITS = {"mass": "kg", "length": "mm"}
 HANDRAIL_SCHEDULE = "40"   # the regulation gives a minimum NPS only; schedule 40 (standard weight) is assumed
+OTL_VERSION = "1.1.0"      # preset.otl-clearance: SPLIT-RING row added
+SPLIT_RING_BREAK_MM = 1000  # our choice: the rule gives a range over the shell diameters, not where it changes
 SPREAD_FLAG = 0.25         # REVIEW.md lists keys whose hi/lo spread exceeds 25 % of the value
 
 APPROX = ("Approximate engineering default for estimating; every value is editable per project. "
@@ -70,9 +72,11 @@ DERIVED_TITLES = {
     "preset.handrail": ("Pipe handrail mass per metre",
                         "kg/m of railing edge: top and intermediate rail plus posts at the maximum spacing, "
                         "minimum pipe size of 29 CFR 1910.23(e)(3)(ii) (2015); toeboard not included."),
-    "preset.otl-clearance": ("Shell ID minus outer tube limit (diametral) for fixed-tubesheet and U-tube bundles",
+    "preset.otl-clearance": ("Shell ID minus outer tube limit (diametral) for fixed-tubesheet, U-tube and split-ring bundles",
                              "Tonnage generic rule (KERNEL §6): fixed/U = 2 x (8 mm up to shell ID 600 mm, "
-                             "else 12 mm). Split-ring (S) and pull-through (T) tables are not yet sourced."),
+                             "else 12 mm). Split-ring floating head (S) = the ends of the rule's 60 to 110 mm range, the "
+                             "change at shell ID 1000 mm being our choice: a rough estimate, replace it with the "
+                             "vendor's figure. Pull-through (T) is not yet sourced."),
     "rules.supports": ("Generic support rules (Tonnage KERNEL §4 defaults)",
                        "Scalar rules and the OD-stepped anchor-chair count for the built-in skirt and saddle "
                        "parts. odMaxMm = upper OD bound of a step (empty = above the last bound)."),
@@ -229,10 +233,15 @@ def build_derived(obs: list[dict], cfg: dict, pipe_path: pathlib.Path = PIPE_OBS
         rows.append([key, _r(_num(idb), 1), _r(_num(k) * _num(small), 1), _r(_num(k) * _num(large), 1),
                      f"{_num(k):g} x {_num(small):g} mm up to shell ID {_num(idb):g} mm, else {_num(k):g} x "
                      f"{_num(large):g} mm", k["source"], src_text([k])])
+    small, large = (_one(obs, "input.otl-split-ring", key) for key in ("SMALL", "LARGE"))
+    rows.append(["SPLIT-RING", SPLIT_RING_BREAK_MM, _r(_num(small), 1), _r(_num(large), 1),
+                 f"estimate: {_num(small):g} mm up to shell ID {SPLIT_RING_BREAK_MM:g} mm, else {_num(large):g} mm",
+                 small["source"], src_text([small])])
     title, note = DERIVED_TITLES["preset.otl-clearance"]
     out["preset.otl-clearance"] = _file(
         "preset.otl-clearance", title, note, {k["source"]}, cfg,
         ["key", "idBreakMm", "clearanceSmallMm", "clearanceLargeMm", "basis", "sources", "srcValue"], rows)
+    out["preset.otl-clearance"]["version"] = OTL_VERSION
     # rules.supports
     by_key = defaultdict(dict)
     for o in obs:
@@ -266,7 +275,8 @@ GAPS = [
     ("preset.dimple", "Dimple jacket kg/m2. No public weight table found."),
     ("rules.supports (tables)", "Saddle dimensions by OD, anchor chair dimensions, leg and lug tables. Only the "
      "KERNEL §4 scalar rules are sourced; the public tables found are scans of copyrighted handbooks."),
-    ("preset.otl-clearance S/T/P/W", "Split-ring and pull-through floating head clearance tables by shell ID."),
+    ("preset.otl-clearance T/P/W", "Pull-through and packed floating head clearance tables by shell ID; a published "
+     "table for split-ring (S) would replace the estimate."),
     ("preset.platform framing", "Platform framing allowance; rows are grating only."),
     ("preset.handrail toeboard", "Toeboard (29 CFR gives 4 in height, no thickness)."),
     ("preset.fireproofing concrete", "Dense/lightweight concrete densities (Engineering ToolBox tables render "
@@ -308,6 +318,8 @@ def review_md(files: dict[str, dict]) -> str:
               "- preset.packing: metal rows are stainless steel at each vendor's standard thickness; where a "
               "vendor lists several thicknesses for one size, each is an observation and the median is used.",
               "- preset.otl-clearance keys FIXED and U-TUBE follow the KERNEL wording 'fixed/U'.",
+              f"- preset.otl-clearance SPLIT-RING takes the two ends of the KERNEL range; the change at shell ID "
+              f"{SPLIT_RING_BREAK_MM} mm is our choice, not sourced.",
               "", "## Not yet sourced (gaps)", ""]
     lines += [f"- **{k}** — {v}" for k, v in GAPS]
     return "\n".join(lines) + "\n"

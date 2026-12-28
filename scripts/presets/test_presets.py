@@ -147,6 +147,10 @@ class GoldenRows(unittest.TestCase):
         self.assertEqual(self.row("rules.supports", "SKIRT BASE RING WIDTH PER OD")["value"], 0.08)
         r = self.row("preset.otl-clearance", "FIXED")
         self.assertEqual((r["idBreakMm"], r["clearanceSmallMm"], r["clearanceLargeMm"]), (600, 16, 24))
+        # Split-ring: the two ends of the rule's range (60 to 110 mm).
+        r = self.row("preset.otl-clearance", "SPLIT-RING")
+        self.assertEqual((r["idBreakMm"], r["clearanceSmallMm"], r["clearanceLargeMm"]), (1000, 60, 110))
+        self.assertIn("estimate", r["basis"])
 
 
 class KernelContract(unittest.TestCase):
