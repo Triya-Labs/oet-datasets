@@ -1,4 +1,4 @@
-"""Read the support sheets of PIP VEFV1100 (October 2017) into plain dicts of printed text.
+"""Read the support sheets of the standard-detail document into plain dicts of printed text.
 
 The sheets are CAD drawings with no text layer, so strokes.py reads the pen strokes. A table cell is found from the
 ruled lines around it, which also resolves cells that span several rows. The PDF is copyrighted and is not in this

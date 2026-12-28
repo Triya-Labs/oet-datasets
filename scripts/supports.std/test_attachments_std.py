@@ -1,7 +1,7 @@
-"""Tests for the PIP attachment datasets (attach.*-pip).
+"""Tests for the standard-detail attachment datasets (attach.*-std).
 
 Run all dataset tests:  python -I scripts/run_tests.py
-Set PIP_VEFV1100=<path of the PDF> to also read the document again (about 40 s); it is not in the repository.
+Set SUPPORT_DETAILS_PDF=<path of the PDF> to also read the document again (about 40 s); it is not in the repository.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ NAMES = ["pipe-support", "pipe-guide", "manway-davit", "column-davit", "manway-h
 
 
 def table(name):
-    return choose.table(f"attach.{name}-pip")
+    return choose.table(f"attach.{name}-std")
 
 
 class Reading(unittest.TestCase):
@@ -39,13 +39,13 @@ class Reading(unittest.TestCase):
             attachments.sizes('1 4" THK. PLATE')
 
     def test_reread(self):
-        pdf = os.environ.get("PIP_VEFV1100")
+        pdf = os.environ.get("SUPPORT_DETAILS_PDF")
         if not pdf:
-            self.skipTest("PIP_VEFV1100 not set")
+            self.skipTest("SUPPORT_DETAILS_PDF not set")
         with tempfile.TemporaryDirectory() as tmp:
             attachments.main(pdf, tmp)
             for n in NAMES:
-                f = f"attach.{n}-pip.json"
+                f = f"attach.{n}-std.json"
                 self.assertEqual((pathlib.Path(tmp) / f).read_text(), (ROOT / "datasets" / f).read_text())
 
 

@@ -3,13 +3,13 @@
 
 Usage: python -I scripts/parts/support_sizes.py     (prints the tables; generate.py puts them into the parts)
 
-First choice is the standard-detail tables (support.saddle-pip, support.leg-pip, support.lug-pip; see
-scripts/supports.pip/SOURCE.md): saddles and legs by shell OD, lugs by the load on one lug. Outside their range the
+First choice is the standard-detail tables (support.saddle-std, support.leg-std, support.lug-std; see
+scripts/supports.std/SOURCE.md): saddles and legs by shell OD, lugs by the load on one lug. Outside their range the
 load-rated tables take over (support.saddle, support.leg, support.lug; scripts/supports.dims/SOURCE.md).
 
 A part's table can follow one input only, the OD, so a load is that of a design vessel: length 3 x OD, full of water,
 wall max(8 mm, OD/200), steel x 1.3 for heads, nozzles and fittings. Tonnage then checks the vessel's own load
-and moves up a size where that is needed (its KERNEL 4.2, the rule of scripts/supports.pip/choose.py). The skirt base goes
+and moves up a size where that is needed (its KERNEL 4.2, the rule of scripts/supports.std/choose.py). The skirt base goes
 by anchor bolt size.
 
 Outside every table:
@@ -26,7 +26,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts/supports.pip"))
+sys.path.insert(0, str(ROOT / "scripts/supports.std"))
 import choose  # noqa: E402
 
 OD_CLASSES = [800, 1200, 1400, 1600, 2000, 2500, 3000, 3500, 4000]     # lugs and larger legs: upper bounds, mm; the last also above
@@ -74,11 +74,11 @@ def saddle_values(r: dict) -> dict:
             "t_rib": r["webRibThkMm"]}
 
 
-def pip_saddle_rows() -> list[dict]:
-    return [r for r in rows("support.saddle-pip") if r["form"] == "concrete"]
+def std_saddle_rows() -> list[dict]:
+    return [r for r in rows("support.saddle-std") if r["form"] == "concrete"]
 
 
-def pip_saddle_values(r: dict) -> dict:
+def std_saddle_values(r: dict) -> dict:
     """The end ribs are as thick as the web; all ribs stand on one side of it."""
     return {"w_s": r["baseWidthMm"], "t_p": r["webThkMm"], "t_base": r["baseThkMm"], "n_ribs": r["innerRibCount"] + 2,
             "h_gap": choose.GAP, "w_wear": r["wearWidthMm"], "t_wear": r["wearThkMm"],
@@ -110,7 +110,7 @@ def large_saddle() -> dict:
 
 def saddle_table() -> list[dict]:
     """The standard details to 144 in, then the load-rated rows. Plates never get thinner as the vessel grows."""
-    standard = [(r["odMm"], pip_saddle_values(r)) for r in pip_saddle_rows()]
+    standard = [(r["odMm"], std_saddle_values(r)) for r in std_saddle_rows()]
     larger = [(od, saddle_values(r)) for od, r in saddle_rows() if od > standard[-1][0]] + [(None, large_saddle())]
     out, t_p, t_base = [], 0, 0
     for od, v in standard + larger:
@@ -166,7 +166,7 @@ def leg_values(od: float) -> dict:
     return {"n_legs": count(od), "NPS_leg": nps, "a_base": a, "t_base": t}
 
 
-def pip_leg_values(r: dict) -> dict:
+def std_leg_values(r: dict) -> dict:
     """`section` is a designation: generate.py puts it in the table row's `sections`, beside the numbers."""
     if not any(x["designation"] == r["section"] for x in rows("section.us")):
         raise KeyError(f"{r['section']} is not in section.us")
@@ -176,7 +176,7 @@ def pip_leg_values(r: dict) -> dict:
 
 def leg_table() -> list[dict]:
     """Angles and beams to 120 in, pipe legs above."""
-    standard = [(r["odMaxMm"], pip_leg_values(r)) for r in rows("support.leg-pip")]
+    standard = [(r["odMaxMm"], std_leg_values(r)) for r in rows("support.leg-std")]
     return merged(standard + [(od, leg_values(od)) for od in OD_CLASSES if od > standard[-1][0]])
 
 
@@ -188,14 +188,14 @@ def lug_row(od: float) -> dict:
                 and min(r["baseThkMm"], r["gussetThkMm"]) >= MIN_PLATE)
 
 
-def pip_lug_row(od: float) -> dict | None:
+def std_lug_row(od: float) -> dict | None:
     kn = support_load_kn(od, count(od))
-    return next((r for r in rows("support.lug-pip") if kn <= choose.lug_rating(r)), None)
+    return next((r for r in rows("support.lug-std") if kn <= choose.lug_rating(r)), None)
 
 
 def top_past_gusset() -> float:
     """mm the top plate reaches past the gussets: 1/2 in on both standard lugs."""
-    (past,) = {round(r["topPlateReachMm"] - r["gussetTopMm"], 3) for r in rows("support.lug-pip")}
+    (past,) = {round(r["topPlateReachMm"] - r["gussetTopMm"], 3) for r in rows("support.lug-std")}
     return past
 
 
@@ -206,7 +206,7 @@ def lug_values(od: float) -> dict:
     rated bracket still gets top plate sizes, for an engineer who picks a top plate or continuous rings: as thick as its
     gussets, reaching as far past them as on the standard details.
     """
-    r, p = lug_row(od), pip_lug_row(od)
+    r, p = lug_row(od), std_lug_row(od)
     if p:
         return {"type": 2, "n_lugs": count(od), "l_base": r["baseLengthMm"], "w_base": p["plateWidthMm"], "t_base": p["basePlateThkMm"],
                 "h_g": p["gussetHeightMm"], "w_g": p["gussetTopMm"], "h_toe": p["gussetToeMm"], "t_g": p["gussetThkMm"],
@@ -226,7 +226,7 @@ BOLT_FIT = 1.06                 # an M24 bolt takes the 1 in row, as in choose.c
 def skirt_table() -> list[dict]:
     """Base ring and anchor chair by anchor bolt diameter. `h_g` is the clear gusset height."""
     out = []
-    for r in rows("support.skirt-chair-pip"):
+    for r in rows("support.skirt-chair-std"):
         if r["form"] != "B":
             continue
         out.append((round(r["boltMm"] * BOLT_FIT, 3), {

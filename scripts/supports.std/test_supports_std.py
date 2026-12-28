@@ -1,7 +1,7 @@
-"""Tests for the PIP support datasets and the automatic selection.
+"""Tests for the standard-detail support datasets and the automatic selection.
 
 Run all dataset tests:  python -I scripts/run_tests.py
-Set PIP_VEFV1100=<path of the PDF> to also read the document again (about 30 s); it is not in the repository.
+Set SUPPORT_DETAILS_PDF=<path of the PDF> to also read the document again (about 30 s); it is not in the repository.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import choose  # noqa: E402
 import generate  # noqa: E402
 import strokes  # noqa: E402
 
-NAMES = ["support.saddle-pip", "support.leg-pip", "support.lug-pip", "support.skirt-chair-pip"]
+NAMES = ["support.saddle-std", "support.leg-std", "support.lug-std", "support.skirt-chair-std"]
 
 
 def printed(row):
@@ -48,9 +48,9 @@ class Reading(unittest.TestCase):
             reader.match((0, 0, 5, 5), star)
 
     def test_reread(self):
-        pdf = os.environ.get("PIP_VEFV1100")
+        pdf = os.environ.get("SUPPORT_DETAILS_PDF")
         if not pdf:
-            self.skipTest("PIP_VEFV1100 not set")
+            self.skipTest("SUPPORT_DETAILS_PDF not set")
         with tempfile.TemporaryDirectory() as tmp:
             generate.main(pdf, tmp)
             for n in NAMES:
@@ -59,8 +59,8 @@ class Reading(unittest.TestCase):
 
 class Data(unittest.TestCase):
     def test_millimetres_match_printed(self):
-        fields = {"support.saddle-pip": {"od": "odMm", "A": "baseLengthMm"},
-                  "support.skirt-chair-pip": {"bolt": "boltMm", "A": "boltToEdgeMm", "B": "ringWidthMm", "C": "skirtToBoltMm",
+        fields = {"support.saddle-std": {"od": "odMm", "A": "baseLengthMm"},
+                  "support.skirt-chair-std": {"bolt": "boltMm", "A": "boltToEdgeMm", "B": "ringWidthMm", "C": "skirtToBoltMm",
                                               "E": "gussetThkMm", "H": "heightMm", "T1": "baseRingThkMm", "T2": "topPlateThkMm"}}
         more = {"small": {"D": "baseThkMm", "E": "webThkMm", "H": "baseWidthMm"}}
         big = {"C": "wearThkMm", "D": "baseThkMm", "F": "baseWidthMm", "G": "ribWidthMm", "H": "wearWidthMm", "J": "webThkMm"}
@@ -73,20 +73,20 @@ class Data(unittest.TestCase):
 
     def test_sizes_never_shrink(self):
         for form in ("concrete", "steel", "small"):
-            rows = [r for r in choose.table("support.saddle-pip") if r["form"] == form]
+            rows = [r for r in choose.table("support.saddle-std") if r["form"] == form]
             for a, b in zip(rows, rows[1:]):
                 for c in ("odMm", "baseLengthMm", "baseWidthMm", "baseThkMm", "webThkMm", "innerRibCount"):
                     self.assertLessEqual(a[c], b[c], (b["key"], c))
 
     def test_saddle_base_spans_120_degrees(self):
         # the outer plate faces, 1/2 in inside the base ends, sit at the ends of the 120 degree arc: 2 R sin 60
-        for r in choose.table("support.saddle-pip"):
+        for r in choose.table("support.saddle-std"):
             if r["form"] != "small" and r["odIn"] >= 30:
                 self.assertLess(abs((r["baseLengthMm"] - 25.4) / (r["odMm"] * 0.8660) - 1), 0.02, r["key"])
 
     def test_leg_sections_exist(self):
         known = {r["designation"] for r in choose.table("section.us")}
-        for r in choose.table("support.leg-pip"):
+        for r in choose.table("support.leg-std"):
             self.assertIn(r["section"], known)
             self.assertTrue(re.fullmatch(r"(L\d)X\dX\d/\d|W\dX\d\d", r["section"]))
 
