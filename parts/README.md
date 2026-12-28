@@ -16,4 +16,4 @@ Parts, 65:
 
 Sizes that follow the vessel are formulas on the inputs (`formula`, with a `label` an engineer reads). Sizes that come from the `attach.*` tables have the first or nearest row as their default here; Tonnage picks the row for the vessel when it evaluates.
 
-Bump a part's `version` (semver) on any change; Tonnage snapshots pin the version an issued revision used.
+Bump a part's `version` on any change: the first number when a weight can change, the second when only names or extra sizes were added (Tonnage then says nothing to a project that uses the older one); Tonnage snapshots pin the version an issued revision used.
