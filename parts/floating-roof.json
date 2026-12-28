@@ -41,7 +41,7 @@
       "label": "Pontoon width",
       "unit": "mm",
       "default": 1500,
-      "formula": "max(1500, ceil(0.067*Roof_dia/100)*100)"
+      "formula": "min(Roof_dia/4, max(1500, ceil(0.067*Roof_dia/100)*100))"
     },
     {
       "name": "Rim_height",

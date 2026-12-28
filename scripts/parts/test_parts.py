@@ -281,10 +281,10 @@ class AttachmentSizes(unittest.TestCase):
             generate.formula_value("below + 1", {})
 
     def test_lifting_lug_by_hand(self):
-        # 10 000 kg on 2 lugs with 1.5: 73.575 kN each. Pin: sqrt(2000 x 73.575/(pi x 100)) = 21.64, x 1.25 = 27.05 -> 30
-        # width 90, height 135 -> 140, thickness 73 575/(100 x 60) = 12.26 -> 14
+        # 10 000 kg on 2 lugs with 1.5: 73.575 kN each. Pin: sqrt(2000 x 73.575/(pi x 50)) = 30.61, x 1.25 = 38.26 -> 40
+        # width 160, height 4.5 x 40 = 180, thickness 73 575/(100 x 40/1.25) = 22.99 -> 24
         d = {i["name"]: i["default"] for i in load(ROOT / "parts/lifting-lug.json")["inputs"]}
-        self.assertEqual((d["P"], d["d_hole"], d["w"], d["h"], d["t"]), (73.575, 30, 90, 140, 14))
+        self.assertEqual((d["P"], d["d_hole"], d["w"], d["h"], d["t"]), (73.575, 40, 160, 180, 24))
 
 
 class KernelRules(unittest.TestCase):

@@ -28,29 +28,29 @@
       "name": "d_hole",
       "label": "Hole dia",
       "unit": "mm",
-      "default": 25,
-      "formula": "max(25, ceil(1.25*sqrt(2000*P/(PI*100))/5)*5)"
+      "default": 35,
+      "formula": "max(25, ceil(1.25*sqrt(2000*P/(PI*50))/5)*5)"
     },
     {
       "name": "w",
       "label": "Lug width",
       "unit": "mm",
-      "default": 75,
-      "formula": "3*d_hole"
+      "default": 140,
+      "formula": "4*d_hole"
     },
     {
       "name": "h",
       "label": "Lug height",
       "unit": "mm",
-      "default": 75,
-      "formula": "3*d_hole"
+      "default": 140,
+      "formula": "4*d_hole"
     },
     {
       "name": "t",
       "label": "Lug thickness",
       "unit": "mm",
-      "default": 10,
-      "formula": "max(10, ceil(P*1000/(100*(w - d_hole))/2)*2)"
+      "default": 18,
+      "formula": "max(10, ceil(P*1000/(100*d_hole/1.25)/2)*2)"
     }
   ],
   "primitives": [
@@ -84,5 +84,5 @@
     "exchanger",
     "lifting"
   ],
-  "note": "Plate lugs on the tubesheet for pulling the bundle. Sized for the pull, taken as the empty weight of the exchanger. Hole for a pin in double shear and plate across the hole, both at 100 MPa. For a realistic weight, not a lifting calculation."
+  "note": "Plate lugs on the tubesheet for pulling the bundle. Sized for the pull, taken as the empty weight of the exchanger. Hole for a pin in double shear at 50 MPa, thickness for 100 MPa under the pin. For a realistic weight, not a lifting calculation."
 }

@@ -12,7 +12,7 @@
     {"name": "Gap_to_shell", "label": "Gap to shell", "unit": "mm", "default": 200, "$source": "Tonnage estimate, no public source (review)"},
     {"name": "Roof_dia", "label": "Roof dia", "unit": "mm", "formula": "Shell_ID - 2*Gap_to_shell", "$source": "Tonnage estimate, no public source (review)"},
     {"name": "t", "label": "Deck thickness", "unit": "mm", "default": 5, "$source": "Tonnage estimate, no public source (review)"},
-    {"name": "Pontoon_width", "label": "Pontoon width", "unit": "mm", "formula": "max(1500, ceil(0.067*Roof_dia/100)*100)", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Pontoon_width", "label": "Pontoon width", "unit": "mm", "formula": "min(Roof_dia/4, max(1500, ceil(0.067*Roof_dia/100)*100))", "$source": "Tonnage estimate, no public source (review)"},
     {"name": "Rim_height", "label": "Rim height", "unit": "mm", "formula": "if(type == 3, 400, if(type == 2, 900, 750))", "$source": "Tonnage estimate, no public source (review)"},
     {"name": "Rim_thickness", "label": "Rim thickness", "unit": "mm", "default": 8, "$source": "Tonnage estimate, no public source (review)"},
     {"name": "Bulkheads", "label": "Bulkheads", "unit": "count", "formula": "if(type == 3, 0, ceil(PI*Roof_dia/6000))", "$source": "Tonnage estimate, no public source (review)"},

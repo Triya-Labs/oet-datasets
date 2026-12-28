@@ -36,7 +36,7 @@
       "label": "Pin length",
       "unit": "mm",
       "default": 596.4,
-      "formula": "Cover_dia - 228.6"
+      "formula": "max(100, Cover_dia - 228.6)"
     },
     {
       "name": "Tab_thickness",

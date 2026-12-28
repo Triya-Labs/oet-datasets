@@ -8,7 +8,7 @@
   "note": "Bent round bars welded to the shell as a ladder under a manhole. Bar 1/2 in plus twice the corrosion allowance.",
   "inputs": [
     {"name": "TL_to_TL", "label": "TL to TL", "unit": "mm", "default": 6000, "binding": "body.length", "$source": "vessel (body.length); default used only without one"},
-    {"name": "Ladder_height", "label": "Ladder height", "unit": "mm", "formula": "TL_to_TL", "$source": "Tonnage estimate, no public source (review)"},
+    {"name": "Ladder_height", "label": "Ladder height", "unit": "mm", "formula": "min(TL_to_TL, 2400)", "$source": "Tonnage estimate, no public source (review)"},
     {"name": "Rung_spacing", "label": "Rung spacing", "unit": "mm", "default": {"$detail": "ladder-rung|pitch"}, "$source": "attach.detail-std ladder-rung|pitch"},
     {"name": "Number_of_rungs", "label": "Number of rungs", "unit": "count", "formula": "max(1, floor(Ladder_height/Rung_spacing))", "$source": "Tonnage estimate, no public source (review)"},
     {"name": "Corrosion_allowance", "label": "Corrosion allowance", "unit": "mm", "default": 3, "$source": "Tonnage estimate, no public source (review)"},

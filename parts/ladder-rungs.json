@@ -15,8 +15,8 @@
       "name": "Ladder_height",
       "label": "Ladder height",
       "unit": "mm",
-      "default": 6000,
-      "formula": "TL_to_TL"
+      "default": 2400,
+      "formula": "min(TL_to_TL, 2400)"
     },
     {
       "name": "Rung_spacing",
@@ -28,7 +28,7 @@
       "name": "Number_of_rungs",
       "label": "Number of rungs",
       "unit": "count",
-      "default": 19,
+      "default": 7,
       "formula": "max(1, floor(Ladder_height/Rung_spacing))"
     },
     {

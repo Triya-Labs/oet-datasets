@@ -11,7 +11,7 @@
     {"name": "cls", "label": "Flange class", "unit": "count", "default": 150, "binding": "nozzle.cls", "$source": "the nozzle; 150 used only without one"},
     {"name": "Cover_dia", "label": "Cover dia", "unit": "mm", "formula": "ceil(NPS*25.4*if(cls <= 150, 1.35, if(cls <= 400, 1.5, 1.55))/5)*5", "$source": "flange outside dia, estimate"},
     {"name": "Pin_dia", "label": "Pin dia", "unit": "mm", "default": 31.75, "$source": "attach.manway-hinge-std"},
-    {"name": "Pin_length", "label": "Pin length", "unit": "mm", "formula": "Cover_dia - 228.6", "$source": "attach.detail-std hinge|pinShorterThanCover"},
+    {"name": "Pin_length", "label": "Pin length", "unit": "mm", "formula": "max(100, Cover_dia - 228.6)", "$source": "attach.detail-std hinge|pinShorterThanCover"},
     {"name": "Tab_thickness", "label": "Tab thickness", "unit": "mm", "default": 38.1, "$source": "attach.manway-hinge-std"},
     {"name": "Tab_width", "label": "Tab width", "unit": "mm", "default": 95.25, "$source": "attach.manway-hinge-std, 2 x tab radius"},
     {"name": "Tab_length", "label": "Tab length", "unit": "mm", "formula": "177.8 + 38.1 + Tab_width/2", "$source": "attach.detail-std hinge"},
