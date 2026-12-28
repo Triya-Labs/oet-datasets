@@ -12,6 +12,8 @@ input.otl,FACTOR,value,2,count,nominal,tonnage-kernel,OTL = shell ID − clearan
 input.otl,ID BREAK,value,600,mm,nominal,tonnage-kernel,OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm,tonnage-kernel.md
 input.otl,LARGE,value,12,mm,nominal,tonnage-kernel,OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm,tonnage-kernel.md
 input.otl,SMALL,value,8,mm,nominal,tonnage-kernel,OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm,tonnage-kernel.md
+input.otl-split-ring,LARGE,value,110,mm,nominal,tonnage-kernel,"split floating (S) → shell ID − (gasket/bolting allowance from table by ID, e.g. 60–110 mm)",tonnage-kernel.md
+input.otl-split-ring,SMALL,value,60,mm,nominal,tonnage-kernel,"split floating (S) → shell ID − (gasket/bolting allowance from table by ID, e.g. 60–110 mm)",tonnage-kernel.md
 preset.demister,METAL MESH 107,kgPerM3,107,kg/m3,nominal,sulzer-knitmesh,9059 98.5% 7 107,sulzer-gas-liquid-separation.pdf p11
 preset.demister,METAL MESH 144,kgPerM3,144,kg/m3,nominal,sulzer-knitmesh,9030 98% 9 144,sulzer-gas-liquid-separation.pdf p11
 preset.demister,METAL MESH 144,kgPerM3,144,kg/m3,nominal,sulzer-knitmesh,9030-L2 98% 9 144,sulzer-gas-liquid-separation.pdf p11

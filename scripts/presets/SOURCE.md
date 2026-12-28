@@ -13,12 +13,12 @@ from public documents. Every value is editable per project and is labelled appro
 | `preset.platform` | `BAR GRATING …` | `kgPerM2` | platform grating (framing not included) |
 | `preset.handrail` | `PIPE RAILING 1-1/2 SCH 40` | `kgPerM` | platform handrail |
 | `preset.trays` | `GENERIC` | `kgPerM2` | tray decks |
-| `preset.otl-clearance` | `FIXED`, `U-TUBE` | `idBreakMm`, `clearanceSmallMm`, `clearanceLargeMm` | exchanger OTL |
+| `preset.otl-clearance` | `FIXED`, `U-TUBE`, `SPLIT-RING` | `idBreakMm`, `clearanceSmallMm`, `clearanceLargeMm` | exchanger OTL |
 | `rules.supports` | rule name (`SKIRT ANCHOR CHAIRS 1` …) | `odMaxMm`, `value`, `unit` | built-in skirt/saddle parts (M2 item 7) |
 
 Aggregated presets also carry `<col>Lo`, `<col>Hi` (smallest/largest number any source printed), `nSources`,
 `basis`, `sources` and `srcValue` (the matched source text). Ladder and cage kg/m are in `preset.ladder` (`scripts/preset.ladder/`). Not yet sourced: `preset.davit`,
-`preset.dimple`, saddle/chair dimension tables, split-ring and pull-through OTL tables — see `REVIEW.md`.
+`preset.dimple`, saddle/chair dimension tables, pull-through OTL table — see `REVIEW.md`.
 
 ## Pipeline
 
@@ -47,7 +47,7 @@ number is. A pattern that stops matching fails loudly instead of silently droppi
   weight). Unit conversions use exact definitions (lb, ft) and g = 9.80665 m/s².
 - Derived presets show their arithmetic in `basis`: cladding = thickness × aluminium density; handrail =
   pipe kg/m × (2 rails + rail height / post spacing) with the minimum NPS and maximum post spacing of
-  29 CFR 1910.23(e)(3)(ii) (2015) and schedule 40 assumed; OTL = 2 × (8 or 12 mm) by shell ID.
+  29 CFR 1910.23(e)(3)(ii) (2015) and schedule 40 assumed; OTL = 2 × (8 or 12 mm) by shell ID; split-ring 60 or 110 mm, an estimate.
 - `rules.supports` and `preset.otl-clearance` carry the maintainer-authored generic rules of Tonnage
   `docs/KERNEL.md` (§4, §6) at the pinned commit, so builders read them from one dataset with provenance.
 

@@ -851,6 +851,25 @@
               "unit": "mm"
             }
           ]
+        },
+        {
+          "file": "tonnage-kernel.md",
+          "type": "value",
+          "dataset": "input.otl-split-ring",
+          "column": "value",
+          "pattern": "split floating \\(S\\) → shell ID − \\(gasket/bolting allowance from table by ID, e\\.g\\. (?P<a>\\d+)–(?P<b>\\d+) mm\\)",
+          "emit": [
+            {
+              "group": "a",
+              "key": "SMALL",
+              "unit": "mm"
+            },
+            {
+              "group": "b",
+              "key": "LARGE",
+              "unit": "mm"
+            }
+          ]
         }
       ]
     }
